@@ -1,0 +1,2495 @@
+<!DOCTYPE html><html lang="id"><head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gudang Roti</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>:root { --cream: rgb(251,247,238); --wheat: rgb(232,220,192); --brown: rgb(74,55,40); --brown-soft: rgb(138,111,82); --amber: rgb(198,138,46); --teal: rgb(46,110,98); --red: rgb(180,68,46); --blue: rgb(46,92,138); --line: rgb(220,208,178); --white: rgb(255,255,255); }* { box-sizing: border-box; }body { margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; background: var(--cream); color: var(--brown); }header { background: var(--brown); color: var(--cream); padding: 16px 22px 16px 22px; display: flex; align-items: center; gap: 12px; }header .icon { width: 36px; height: 36px; border-radius: 8px; background: var(--amber); display: flex; align-items: center; justify-content: center; font-size: 19px; }header h1 { font-size: 18px; margin: 0; letter-spacing: 0.3px; }header p { margin: 2px 0 0 0; font-size: 11.5px; color: var(--wheat); }nav { display: flex; background: var(--white); border: 1px solid var(--line); overflow-x: auto; }nav button { padding: 12px 16px 12px 16px; border-top: none; border-right: none; border-bottom: 3px solid transparent; border-left: none; background: none; font-size: 13px; font-weight: 600; color: var(--brown-soft); cursor: pointer; white-space: nowrap; display: flex; align-items: center; gap: 6px; }nav button.active { color: var(--brown); border: 3px solid var(--amber); }nav button .badge { background: var(--amber); color: rgb(255, 255, 255); font-size: 10px; font-weight: 700; padding: 1px 6px 1px 6px; border-radius: 20px; }main { padding: 18px; max-width: 1150px; margin: 0 auto 0 auto; }.card { background: var(--white); border: 1px solid var(--line); border-radius: 10px; padding: 16px; margin-bottom: 14px; }.card h2 { margin: 0 0 4px 0; font-size: 15px; }.card .sub { font-size: 12px; color: var(--brown-soft); margin-bottom: 12px; }.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }.stat { background: var(--cream); border: 1px solid var(--line); border-radius: 8px; padding: 11px 13px 11px 13px; }.stat .label { font-size: 10.5px; color: var(--brown-soft); text-transform: uppercase; letter-spacing: 0.4px; }.stat .value { font-size: 18px; font-weight: 700; margin-top: 3px; }.stat.pos .value { color: var(--teal); }.stat.neg .value { color: var(--red); }form.inline { display: flex; flex-wrap: wrap; gap: 8px; align-items: end; }.field { display: flex; flex-direction: column; gap: 4px; }.field label { font-size: 11.5px; color: var(--brown-soft); font-weight: 600; }.field input, .field select { padding: 8px 9px 8px 9px; border: 1px solid var(--line); border-radius: 6px; font-size: 13px; background: var(--cream); color: var(--brown); min-width: 110px; }button.primary { background: var(--amber); color: rgb(255, 255, 255); border: none; padding: 9px 16px 9px 16px; border-radius: 6px; font-size: 13px; font-weight: 600; cursor: pointer; }button.primary:hover { opacity: 0.9; }button.danger { background: none; border: none; color: var(--red); cursor: pointer; font-size: 12px; font-weight: 600; }table { width: 100%; border-collapse: collapse; font-size: 12.5px; margin-top: 8px; }th { text-align: left; padding: 8px 9px 8px 9px; background: var(--cream); border: 2px solid var(--line); font-size: 11px; text-transform: uppercase; color: var(--brown-soft); letter-spacing: 0.3px; }td { padding: 7px 9px 7px 9px; border: 1px solid var(--line); }tr:hover td { background: rgb(251, 243, 225); }.kode-badge { font: 700 11.5px monospace; background: var(--wheat); padding: 2px 6px 2px 6px; border-radius: 5px; }.tag { display: inline-block; padding: 2px 8px 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 700; }.tag.premix { background: rgb(241, 225, 198); color: rgb(138, 90, 22); }.tag.bahan { background: rgb(220, 234, 226); color: var(--teal); }.tag.kardus { background: rgb(228, 220, 239); color: rgb(108, 74, 156); }.tag.masuk { background: rgb(220, 234, 226); color: var(--teal); }.tag.keluar { background: rgb(245, 218, 211); color: var(--red); }.sisa-ok { color: var(--teal); font-weight: 700; }.sisa-low { color: var(--red); font-weight: 700; }.selisih-badge { font-size: 12px; font-weight: 600; }
+.empty { padding: 18px; text-align: center; color: var(--brown-soft); font-size: 13px; }.note { font-size: 11.5px; color: var(--brown-soft); margin-top: 6px; }
+header .datatools { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-shrink: 0; }
+header .datatools button { background: rgb(255,255,255,0.12); color: var(--cream); border: 1px solid rgb(255,255,255,0.28); padding: 7px 12px; border-radius: 6px; font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+header .datatools button:hover { background: rgb(255,255,255,0.22); }
+header .datatools button:disabled { opacity: 0.5; cursor: not-allowed; }
+#db-status { font-size: 11.5px; color: var(--wheat); white-space: nowrap; }
+@media (max-width: 640px){ header { flex-wrap: wrap; } header .datatools { margin-left: 0; width: 100%; } header .datatools button { flex: 1; } }
+#import-status { font-size: 11.5px; color: var(--wheat); margin-left: 8px; }</style>
+</head>
+<body>
+
+<header>
+  <div class="icon">🍞</div>
+  <div>
+    <h1>Gudang Roti</h1>
+    <p>Kode · Masuk · Keluar · Arus (Sisa Stok) · Produksi · Packing</p>
+  </div>
+  <div class="datatools">
+    <span id="db-status" title="Status koneksi database">⏳ Menyambung...</span>
+    <button id="btn-refresh-db" type="button" title="Ambil data terbaru dari database">🔄 Refresh</button>
+    <button id="btn-export-excel" type="button" title="Simpan semua data jadi file Excel (cadangan)">⬇ Export Excel</button>
+    <button id="btn-import-excel" type="button" title="Masukkan data dari file Excel hasil export">⬆ Import Excel</button>
+    <input type="file" id="input-import-excel" accept=".xlsx,.xls" style="display:none;">
+    <span id="import-status"></span>
+  </div>
+</header>
+
+<nav id="nav"><button data-tab="menu" class="active">Menu</button><button data-tab="kode" class="">Kode</button><button data-tab="masuk" class="">Masuk</button><button data-tab="keluar" class="">Keluar</button><button data-tab="arus" class="">Arus</button><button data-tab="opname" class="">Opname</button><button data-tab="produksi" class="">Produksi</button><button data-tab="packing" class="">Packing</button><button data-tab="penjualan" class="">Penjualan</button><button data-tab="laporan" class="">Laporan</button></nav>
+<main id="main"><div class="empty">Memuat data...</div></main>
+
+<script>
+const KATEGORI = {
+  premix: {label:'Premix', hasHasil:true},
+  bahan: {label:'Bahan Baku', hasHasil:false},
+  kardus: {label:'Kardus', hasHasil:false}
+};
+const SUPPLIERS = ['Ronggolawe','Berkah','Jatimerak','CV Baru'];
+const CABANG = ['Tuban','Merakurak','Jatirogo','Palang'];
+const TUJUAN_PACKING = ['Stock Toko', ...CABANG];
+
+// -- Jenis Perhitungan Premix: tiap premix bisa punya cara hitung standar hasil
+// yang beda-beda. Ini cuma label + panduan UI — mesin hitungnya (resepList per
+// R, tiap profil berdiri sendiri, count tinggal dikalikan) sudah generik dan
+// otomatis benar untuk ke-4 jenis ini asal datanya diisi sesuai jenisnya.
+const JENIS_HITUNG = {
+  standarTetap: { label:'Standar Tetap', hint:'1 resep (misal 10R) = standar tetap. Isi 1 varian saja dengan Minimal=Maksimal sebagai standarnya. Ambil beberapa kali resep yang sama tinggal dikalikan otomatis lewat jumlah paket.' },
+  mix:          { label:'Mix (Campuran Ukuran)', hint:'Khusus kalau 1 KALI PRODUKSI memang menghasilkan beberapa varian SEKALIGUS dari 1 resep yang sama (misal 1 resep jadi Roti A + Roti B bareng). Isi semua varian itu di resep yang sama, totalnya nanti dijumlah otomatis. Kalau tiap ukuran/varian sebenarnya dibuat TERPISAH (1 premix cuma jadi 1 ukuran, bukan kecil+sedang+besar bareng), JANGAN pakai Mix — pakai Standar per R supaya tidak dobel hitung.' },
+  kgPerR:       { label:'KG per R', hint:'Tiap ukuran R (1R/3R/5R dst) berdiri sendiri dengan standar KG/hasil masing-masing — isi berat premix (kg) yang dipakai di tiap resep supaya stok premix berkurang sesuai kg sebenarnya.' },
+  standarPerR:  { label:'Standar per R', hint:'Tiap ukuran/varian punya standar SENDIRI dan dibuat TERPISAH (bukan sekaligus dalam 1 resep, dan jangan dikalikan otomatis dari ukuran lain) — isi tiap ukuran sebagai resep sendiri-sendiri dengan 1 varian + standarnya masing-masing. Cth: Chiffon — 1 premix cuma jadi Kecil SAJA, premix lain jadi Sedang SAJA, dst — jadi buat 3 resep terpisah: satu berisi varian "Chiffon Kecil", satu "Chiffon Sedang", satu "Chiffon Besar".' }
+};
+const SATUAN_HASIL_LIST = ['pcs','box','kg'];
+function jenisHitungLabel(key){ return (JENIS_HITUNG[key]||JENIS_HITUNG.mix).label; }
+function satuanHasilItem(it){ return (it && it.satuanHasil) ? it.satuanHasil : 'pcs'; }
+
+let items=[], trx=[], produksi=[], packing=[], penjualan=[], opname=[], retur=[], riwayatEdit=[];
+let activeTab='menu';
+// filter Masuk/Keluar
+let filterTrx = { masuk:{kategori:'', dari:'', sampai:''}, keluar:{kategori:'', dari:'', sampai:''} };
+// state edit inline (dataset+id yang lagi diedit)
+let editingRow = null; // {dataset:'trx'|'produksi'|'packing', id:'...'}
+let editingItemId = null; // id barang (Kode) yang sedang diedit di tab Kode
+
+function hitungRingkasanProduksiStandarPerR(){
+  const jadiEl = document.getElementById('rp-jadi');
+  if(!jadiEl) return;
+  let totalJadi = 0, totalCek = 0, totalDiambil = 0, adaDiambil = false;
+  document.querySelectorAll('#produksi-varian-tbody tr[data-varian-row]').forEach(tr=>{
+    const inp = tr.querySelector('.produksi-varian-input');
+    const diambilInp = tr.querySelector('.produksi-varian-diambil-input');
+    const cekEl = tr.querySelector('[data-cek-for]');
+    const selisihRowEl = tr.querySelector('[data-selisih-row-for]');
+    const aktual = parseFloat(inp.value)||0;
+    const standar = parseFloat(inp.dataset.standar)||0;
+    totalJadi += aktual;
+    let cek = 0;
+    if(standar>0){
+      cek = aktual/standar;
+      totalCek += cek;
+      if(cekEl){ cekEl.textContent = cek.toLocaleString('id-ID',{maximumFractionDigits:2}); }
+    } else if(cekEl){ cekEl.textContent = '-'; }
+    const diambilRaw = diambilInp ? diambilInp.value : '';
+    if(diambilRaw!==''){
+      const diambil = parseFloat(diambilRaw)||0;
+      totalDiambil += diambil; adaDiambil = true;
+      const selisihRow = cek - diambil;
+      if(selisihRowEl){ selisihRowEl.textContent = (selisihRow>0?'+':'')+selisihRow.toLocaleString('id-ID',{maximumFractionDigits:2}); selisihRowEl.className = 'selisih-badge '+(Math.abs(selisihRow)<=0.5?'sisa-ok':'sisa-low'); }
+    } else if(selisihRowEl){ selisihRowEl.textContent = '-'; selisihRowEl.className = 'selisih-badge'; }
+  });
+  jadiEl.textContent = totalJadi.toLocaleString('id-ID')+' '+(document.querySelector('.produksi-varian-input')?.dataset.satuan||'pcs');
+  const cekTotalEl = document.getElementById('rp-cek-total');
+  if(cekTotalEl) cekTotalEl.textContent = totalCek.toLocaleString('id-ID',{maximumFractionDigits:1});
+  const diambilTotalEl = document.getElementById('rp-diambil-total');
+  if(diambilTotalEl) diambilTotalEl.textContent = adaDiambil ? totalDiambil.toLocaleString('id-ID',{maximumFractionDigits:2}) : '-';
+  const selisihEl = document.getElementById('rp-selisih-resep');
+  const selisihBox = document.getElementById('rp-selisih-resep-box');
+  if(selisihEl){
+    if(!adaDiambil){ selisihEl.textContent='-'; if(selisihBox) selisihBox.className='stat'; }
+    else{
+      const selisih = totalCek - totalDiambil;
+      selisihEl.textContent = (selisih>0?'+':'')+selisih.toLocaleString('id-ID',{maximumFractionDigits:2});
+      if(selisihBox) selisihBox.className = 'stat '+(Math.abs(selisih)<=0.5?'pos':'neg');
+    }
+  }
+}
+
+// ============================================================
+// KONEKSI DATABASE (Supabase) — data tersimpan online, bisa
+// diakses & disinkronkan dari device manapun secara real-time
+// ============================================================
+const SUPABASE_URL = 'https://iqhozesxcwlsejnmrwey.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_doaiLiO_7KEk68e6zSIUdA_vm0LrFJ1';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+const DATASETS_DB = ['items','trx','produksi','packing','penjualan','opname','retur','riwayatEdit'];
+let dbStatus = 'connecting'; // 'connecting' | 'online' | 'offline'
+
+// state pembangun resep (tab Kode)
+let resepBuilderItemId=null, resepBuilderQty='', resepBuilderPremixKg='', tempResepVarian=[];
+// state setup cepat banyak ukuran sekaligus (khusus Standar per R, misal Kecil/Sedang/Besar
+// langsung diisi dalam 1 form daripada isi form resep satu-satu berkali-kali)
+let bulkResepRows=[{nama:'',standar:'',premixKg:''}];
+// state form produksi manual (kalau premix belum punya resep tersimpan)
+let produksiSelectedItemId=null, produksiSelectedResepId=null, produksiManualRows=[];
+// state pilihan Barang di tab Masuk (untuk munculkan pilihan ukuran resep premix 1R/3R/5R dst)
+let masukSelectedItemId=null;
+// state form MASUK BANYAK BARANG SEKALIGUS (misal Manis 1R + 3R + 5R diterima bareng, tiap
+// ukuran = kode barang terpisah supaya stok & stock opname tiap ukuran tidak ketuker/kecampur)
+let masukMultiRows=[{itemId:'',qty:'',ket:''}];
+// state form PRODUKSI BANYAK PREMIX/UKURAN SEKALIGUS (misal ambil Manis 3R + Manis 5R hari yang
+// sama, arus/stok tiap kode barang tetap terpisah, tapi total rotinya digabung jadi satu angka)
+let produksiMultiRows=[{itemId:'',resepId:'',paket:1,hasilNama:'',hasilJumlah:''}];
+// state form retur
+let returJenis='premix';
+
+function uid(){ return Date.now().toString(36)+Math.random().toString(36).slice(2,7); }
+function rupiah(n){ return 'Rp'+Math.round(n||0).toLocaleString('id-ID'); }
+function today(){ return new Date().toISOString().slice(0,10); }
+function nextKode(kategori){
+  const pfx = {premix:'PMX', bahan:'BHN', kardus:'KRD'}[kategori];
+  const n = items.filter(i=>i.kategori===kategori).length + 1;
+  return pfx + String(n).padStart(3,'0');
+}
+
+async function loadAll(){
+  for(const k of DATASETS_DB){
+    try{
+      const { data, error } = await sb.from(k).select('data').order('created_at', {ascending:true});
+      if(error) throw error;
+      window[k+'__tmp'] = (data||[]).map(r=>r.data);
+      dbStatus = 'online';
+    }catch(e){
+      console.error('Gagal memuat', k, e);
+      window[k+'__tmp'] = window[k+'__tmp'] || [];
+      dbStatus = 'offline';
+    }
+  }
+  items=items__tmp; trx=trx__tmp; produksi=produksi__tmp; packing=packing__tmp; penjualan=penjualan__tmp; opname=opname__tmp; retur=retur__tmp; riwayatEdit=riwayatEdit__tmp;
+}
+async function save(key, val){
+  try{
+    // sinkron penuh: hapus semua baris tabel ini, lalu simpan ulang isi array saat ini
+    const { error: delErr } = await sb.from(key).delete().neq('id','__never_matches__');
+    if(delErr) throw delErr;
+    if(val.length>0){
+      const rows = val.map(rec=>({id: rec.id, data: rec}));
+      const { error: insErr } = await sb.from(key).insert(rows);
+      if(insErr) throw insErr;
+    }
+    dbStatus = 'online';
+    updateDbStatusBadge();
+  }catch(e){
+    console.error('Gagal menyimpan', key, e);
+    dbStatus = 'offline';
+    updateDbStatusBadge();
+    alert('Gagal menyimpan ke database online. Cek koneksi internet, lalu coba lagi. Perubahan barusan mungkin belum tersimpan.');
+  }
+}
+function updateDbStatusBadge(){
+  const el = document.getElementById('db-status');
+  if(!el) return;
+  if(dbStatus==='online'){ el.textContent='🟢 Online'; el.title='Tersambung ke database'; }
+  else if(dbStatus==='offline'){ el.textContent='🔴 Offline'; el.title='Gagal tersambung ke database — cek internet'; }
+  else { el.textContent='⏳ Menyambung...'; }
+}
+function subscribeRealtime(){
+  DATASETS_DB.forEach(k=>{
+    sb.channel('sync-'+k)
+      .on('postgres_changes', {event:'*', schema:'public', table:k}, async ()=>{
+        await loadAll();
+        updateDbStatusBadge();
+        const activeTag = document.activeElement ? document.activeElement.tagName : '';
+        if(activeTag!=='INPUT' && activeTag!=='SELECT' && activeTag!=='TEXTAREA'){
+          renderAll();
+        }
+      })
+      .subscribe();
+  });
+}
+
+function itemById(id){ return items.find(x=>x.id===id); }
+function stokItem(itemId){
+  let masuk=0, keluar=0;
+  trx.filter(t=>t.itemId===itemId).forEach(t=>{ if(t.tipe==='masuk') masuk+=t.qty; else keluar+=t.qty; });
+  return {masuk, keluar, sisa: masuk-keluar};
+}
+
+// -- varian roti (hasil produksi bisa banyak varian dari satu premix) --
+function semuaVarianNama(){
+  const set = new Set();
+  produksi.forEach(p=> (p.varianHasil||[]).forEach(v=> set.add(v.nama)));
+  return Array.from(set).sort();
+}
+function stokVarianGudang(nama){
+  const dihasilkan = produksi.reduce((s,p)=> s + (p.varianHasil||[]).filter(v=>v.nama===nama).reduce((ss,v)=>ss+v.jumlah,0), 0);
+  const dikemas = packing.reduce((s,p)=> s + (p.varian||[]).filter(v=>v.nama===nama).reduce((ss,v)=>ss+v.jumlah,0), 0);
+  return { dihasilkan, dikemas, sisa: dihasilkan - dikemas };
+}
+function stokVarianCabang(nama, cabang){
+  const dikirim = packing.filter(p=>p.cabang===cabang).reduce((s,p)=> s + (p.varian||[]).filter(v=>v.nama===nama).reduce((ss,v)=>ss+v.jumlah,0), 0);
+  const returPcs = retur.filter(r=>r.jenis==='roti' && r.varianNama===nama && r.cabang===cabang).reduce((s,r)=>s+(r.jumlah||0),0);
+  return { dikirim, returPcs, efektif: dikirim-returPcs };
+}
+function returTotalNilai(jenis, dari, sampai){
+  const inRange = (tgl)=> (!dari||tgl>=dari) && (!sampai||tgl<=sampai);
+  return retur.filter(r=>r.jenis===jenis && inRange(r.tanggal)).reduce((s,r)=>s+(r.nilai||0),0);
+}
+function returTotalJumlahRoti(dari, sampai){
+  const inRange = (tgl)=> (!dari||tgl>=dari) && (!sampai||tgl<=sampai);
+  return retur.filter(r=>r.jenis==='roti' && inRange(r.tanggal)).reduce((s,r)=>s+(r.jumlah||0),0);
+}
+
+function cekSelisihProduksi(inp){
+  const badge = document.querySelector(`[data-selisih-for="${CSS.escape(inp.dataset.nama)}"]`);
+  if(!badge) return;
+  const satHasil = inp.dataset.satuan || 'pcs';
+  const val = inp.value===''? NaN : parseFloat(inp.value);
+  if(isNaN(val)){ badge.textContent='-'; badge.className='selisih-badge'; return; }
+  const min = parseFloat(inp.dataset.min)||0;
+  const max = parseFloat(inp.dataset.max)||min;
+  if(val < min){
+    badge.textContent = '−'+(min-val).toLocaleString('id-ID')+' '+satHasil+' (kurang dari standar)';
+    badge.className = 'selisih-badge sisa-low';
+  } else if(val > max){
+    badge.textContent = '+'+(val-max).toLocaleString('id-ID')+' '+satHasil+' (lebih dari standar)';
+    badge.className = 'selisih-badge sisa-ok';
+  } else {
+    badge.textContent = 'Sesuai standar';
+    badge.className = 'selisih-badge sisa-ok';
+  }
+}
+
+function hitungTotalMasukPremix(){
+  const qtyInput = document.getElementById('trx-qty-input');
+  const note = document.getElementById('masuk-total-premix-note');
+  const it = masukSelectedItemId ? itemById(masukSelectedItemId) : null;
+  if(!it || !qtyInput) return;
+  const resepList = it.resepList||[];
+  let totalR=0, totalKg=0, semuaAdaKg=true, ada=false;
+  document.querySelectorAll('.masuk-resep-count-input').forEach(inp=>{
+    const count = parseFloat(inp.value)||0;
+    if(count>0){
+      ada = true;
+      const r = resepList.find(x=>x.id===inp.dataset.resepId);
+      if(r){
+        totalR += r.resepQty*count;
+        if(r.premixKg>0) totalKg += r.premixKg*count; else semuaAdaKg=false;
+      }
+    }
+  });
+  const totalQty = semuaAdaKg && ada ? totalKg : totalR;
+  qtyInput.value = ada ? (Math.round(totalQty*1000)/1000) : '';
+  if(note) note.textContent = `Total: ${totalQty.toLocaleString('id-ID',{maximumFractionDigits:3})} ${it.satuan} (${totalR.toLocaleString('id-ID',{maximumFractionDigits:2})} r)`
+    + (ada && !semuaAdaKg ? ' — sebagian ukuran belum ada acuan kg di tab Kode, dipakai jumlah r langsung' : '');
+}
+async function tambahTrx(t){ trx.push({id:uid(), ...t}); await save('trx', trx); }
+
+// ============================================================
+// RIWAYAT EDIT — log siapa/kapan/apa yang diubah tiap kali data
+// hasil input (bukan baru ditambah) diedit lewat tombol "Edit"
+// ============================================================
+async function catatEdit(dataset, refId, labelData, before, after){
+  const perubahan = [];
+  for(const k in after){
+    if(k==='id') continue;
+    const a = before ? before[k] : undefined;
+    const b = after[k];
+    if(JSON.stringify(a)!==JSON.stringify(b)) perubahan.push(`${k}: "${a??'-'}" → "${b??'-'}"`);
+  }
+  if(perubahan.length===0) return;
+  riwayatEdit.push({ id:uid(), waktu:new Date().toISOString(), dataset, refId, labelData, perubahan });
+  await save('riwayatEdit', riwayatEdit);
+}
+function riwayatEditUntuk(dataset, refId){
+  return riwayatEdit.filter(r=>r.dataset===dataset && r.refId===refId).sort((a,b)=>b.waktu.localeCompare(a.waktu));
+}
+function renderRiwayatEditBox(dataset, refId){
+  const list = riwayatEditUntuk(dataset, refId);
+  if(list.length===0) return '';
+  const rows = list.map(r=>`<li>${new Date(r.waktu).toLocaleString('id-ID')} — ${r.perubahan.join('; ')}</li>`).join('');
+  return `<div class="note" style="margin-top:4px;"><b>Riwayat edit:</b><ul style="margin:4px 0 0 16px;padding:0;">${rows}</ul></div>`;
+}
+
+// ============================================================
+// EXPORT / IMPORT EXCEL
+// Tujuan: admin gudang input data di device dia lewat aplikasi
+// ini seperti biasa, lalu klik "Export Excel" -> dapat file
+// .xlsx berisi SEMUA data (items, trx, produksi, packing,
+// penjualan, opname, retur). File itu dikirim (WA/email) ke
+// device lain, lalu klik "Import Excel" -> data langsung masuk.
+// Kolom yang isinya objek/array (misal resepList, varianHasil)
+// otomatis disimpan sebagai teks JSON di dalam sel, dan saat
+// import teks JSON itu diuraikan balik jadi objek/array.
+// ============================================================
+const DATASETS_EXCEL = DATASETS_DB;
+
+function flattenRecordForExcel(rec){
+  const out = {};
+  for(const k in rec){
+    const v = rec[k];
+    out[k] = (v!==null && typeof v==='object') ? JSON.stringify(v) : v;
+  }
+  return out;
+}
+function unflattenRecordFromExcel(row){
+  const out = {};
+  for(const k in row){
+    let v = row[k];
+    if(typeof v==='string' && (v.startsWith('[')||v.startsWith('{'))){
+      try{ v = JSON.parse(v); }catch(e){ /* biarkan sebagai teks kalau bukan JSON valid */ }
+    }
+    if(v===undefined) v='';
+    out[k]=v;
+  }
+  return out;
+}
+
+function exportExcel(){
+  const dataMap = {items, trx, produksi, packing, penjualan, opname, retur, riwayatEdit};
+  const wb = XLSX.utils.book_new();
+  DATASETS_EXCEL.forEach(name=>{
+    const arr = dataMap[name] || [];
+    const flat = arr.map(flattenRecordForExcel);
+    const ws = XLSX.utils.json_to_sheet(flat.length ? flat : [{}]);
+    XLSX.utils.book_append_sheet(wb, ws, name);
+  });
+  const namaFile = `gudang-roti-${today()}.xlsx`;
+  XLSX.writeFile(wb, namaFile);
+}
+
+function importExcel(file){
+  const status = document.getElementById('import-status');
+  const reader = new FileReader();
+  reader.onload = async (e)=>{
+    try{
+      const wb = XLSX.read(e.target.result, {type:'array'});
+      const dataMap = {};
+      DATASETS_EXCEL.forEach(name=>{
+        if(!wb.SheetNames.includes(name)) return;
+        const rows = XLSX.utils.sheet_to_json(wb.Sheets[name], {defval:''});
+        const parsed = rows
+          .map(unflattenRecordFromExcel)
+          .filter(r=> r.id); // baris kosong dari sheet template dibuang
+        dataMap[name] = parsed;
+      });
+      if(Object.keys(dataMap).length===0){
+        if(status) status.textContent = 'File tidak dikenali (bukan hasil Export Excel dari aplikasi ini).';
+        return;
+      }
+      if(!confirm('Data yang ada sekarang akan DIGANTI dengan isi file ini. Lanjutkan?')) return;
+      for(const name of DATASETS_EXCEL){
+        if(!(name in dataMap)) continue;
+        window[name].length = 0;
+        window[name].push(...dataMap[name]);
+        await save(name, window[name]);
+      }
+      items=window.items; trx=window.trx; produksi=window.produksi; packing=window.packing;
+      penjualan=window.penjualan; opname=window.opname; retur=window.retur; riwayatEdit=window.riwayatEdit||[];
+      if(status) status.textContent = 'Data berhasil diimpor.';
+      renderAll();
+    }catch(err){
+      console.error(err);
+      if(status) status.textContent = 'Gagal membaca file Excel.';
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function lastDayOfMonth(y,m){ return new Date(y, m+1, 0).getDate(); }
+function fmtD(d){ return d.toISOString().slice(0,10); }
+function jadwalOpnameBerikutnya(){
+  const now = new Date(); now.setHours(0,0,0,0);
+  const y = now.getFullYear(), m = now.getMonth(), tgl = now.getDate();
+
+  let d20 = new Date(y,m,20);
+  if(tgl>20) d20 = new Date(y,m+1,20);
+
+  const lastThis = lastDayOfMonth(y,m);
+  let dAkhir = new Date(y,m,lastThis);
+  if(tgl>=lastThis) dAkhir = new Date(y,m+1, lastDayOfMonth(y,m+1));
+
+  const mingguanList = opname.filter(o=>o.jenis==='Mingguan').sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+  let dMinggu;
+  if(mingguanList.length>0){
+    const last = new Date(mingguanList[0].tanggal);
+    dMinggu = new Date(last.getTime());
+    dMinggu.setDate(dMinggu.getDate()+7);
+    while(dMinggu < now){ dMinggu.setDate(dMinggu.getDate()+7); }
+  } else {
+    dMinggu = new Date(now.getTime()); dMinggu.setDate(dMinggu.getDate()+7);
+  }
+
+  return { mingguan: fmtD(dMinggu), tgl20: fmtD(d20), akhirBulan: fmtD(dAkhir) };
+}
+function jenisOtomatis(tanggalStr){
+  const d = new Date(tanggalStr);
+  const y=d.getFullYear(), m=d.getMonth(), tgl=d.getDate();
+  if(tgl===lastDayOfMonth(y,m)) return 'Akhir Bulan';
+  if(tgl===20) return 'Tanggal 20';
+  return 'Mingguan';
+}
+
+const TABS = [
+  {id:'menu', label:'Menu'},
+  {id:'kode', label:'Kode'},
+  {id:'masuk', label:'Masuk', badge:()=>trx.filter(t=>t.tipe==='masuk').length},
+  {id:'keluar', label:'Keluar'},
+  {id:'arus', label:'Arus'},
+  {id:'opname', label:'Opname', badge:()=>opname.length},
+  {id:'produksi', label:'Produksi', badge:()=>produksi.length},
+  {id:'packing', label:'Packing', badge:()=>packing.length},
+  {id:'retur', label:'Retur', badge:()=>retur.length},
+  {id:'penjualan', label:'Penjualan'},
+  {id:'laporan', label:'Laporan'},
+  {id:'laporansore', label:'Lapor Sore'}
+];
+
+function renderNav(){
+  const nav = document.getElementById('nav');
+  nav.innerHTML = TABS.map(t=>{
+    const b = t.badge? t.badge():null;
+    return `<button data-tab="${t.id}" class="${t.id===activeTab?'active':''}">${t.label}${b?`<span class="badge">${b}</span>`:''}</button>`;
+  }).join('');
+  nav.querySelectorAll('button').forEach(b=> b.onclick=()=>{ activeTab=b.dataset.tab; renderAll(); });
+}
+
+function renderAll(){
+  renderNav();
+  const main = document.getElementById('main');
+  const views = {menu:viewMenu, kode:viewKode, masuk:()=>viewTransaksi('masuk'), keluar:()=>viewTransaksi('keluar'),
+    arus:viewArus, opname:viewOpname, produksi:viewProduksi, packing:viewPacking, retur:viewRetur, penjualan:viewPenjualan, laporan:viewLaporan, laporansore:viewLaporanSore};
+  main.innerHTML = views[activeTab]();
+  attachHandlers();
+}
+
+function viewMenu(){
+  const now = new Date();
+  const jadwal = jadwalOpnameBerikutnya();
+  const bulanIni = now.toISOString().slice(0,7);
+  const trxBulanIni = trx.filter(t=>t.tanggal.slice(0,7)===bulanIni);
+  const totalMasukUang = trxBulanIni.filter(t=>t.tipe==='masuk').reduce((s,t)=>{ const it=itemById(t.itemId); return s+(it? it.harga*t.qty:0); },0);
+  const returPremixBulanIni = returTotalNilai('premix', bulanIni+'-01', bulanIni+'-31');
+  const returRotiBulanIni = returTotalNilai('roti', bulanIni+'-01', bulanIni+'-31');
+  const totalKeluarUang = totalMasukUang - returPremixBulanIni;
+  const omzetBulanIni = penjualan.filter(p=>p.tanggal.slice(0,7)===bulanIni).reduce((s,p)=>s+p.omzet,0);
+  const labaRugi = omzetBulanIni - totalKeluarUang - returRotiBulanIni;
+  const produksiBulanIni = produksi.filter(p=>p.tanggal.slice(0,7)===bulanIni).reduce((s,p)=>s+(p.totalHasil||0),0);
+  const packingBulanIni = packing.filter(p=>p.tanggal.slice(0,7)===bulanIni).reduce((s,p)=>s+(p.varian||[]).reduce((ss,v)=>ss+v.jumlah,0),0);
+
+  const rows = Object.keys(KATEGORI).map(k=>{
+    const list = items.filter(i=>i.kategori===k);
+    let nilaiSisa=0, adaMinim=0;
+    list.forEach(it=>{ const s=stokItem(it.id); nilaiSisa+=s.sisa*it.harga; if(s.sisa<0) adaMinim++; });
+    return `<tr><td><span class="tag ${k}">${KATEGORI[k].label}</span></td><td>${list.length} jenis</td><td>${rupiah(nilaiSisa)}</td><td>${adaMinim>0?`<span class="sisa-low">${adaMinim} minus stok</span>`:'-'}</td></tr>`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <h2>Ringkasan Bulan Ini (${bulanIni})</h2>
+    <div class="grid">
+      <div class="stat"><div class="label">Uang Keluar (Order neto retur)</div><div class="value">${rupiah(totalKeluarUang)}</div></div>
+      <div class="stat"><div class="label">Omzet Penjualan</div><div class="value">${rupiah(omzetBulanIni)}</div></div>
+      <div class="stat ${labaRugi>=0?'pos':'neg'}"><div class="label">${labaRugi>=0?'Laba':'Rugi'}</div><div class="value">${rupiah(Math.abs(labaRugi))}</div></div>
+      <div class="stat"><div class="label">Hasil Produksi</div><div class="value">${produksiBulanIni.toLocaleString('id-ID')} pcs</div></div>
+      <div class="stat"><div class="label">Hasil Packing</div><div class="value">${packingBulanIni.toLocaleString('id-ID')} pcs</div></div>
+      <div class="stat ${returPremixBulanIni+returRotiBulanIni>0?'neg':''}"><div class="label">Total Retur Bulan Ini</div><div class="value">${rupiah(returPremixBulanIni+returRotiBulanIni)}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Nilai Stok per Kategori</h2>
+    <table><thead><tr><th>Kategori</th><th>Jumlah Barang</th><th>Nilai Sisa Stok</th><th>Peringatan</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="4" class="empty">Belum ada barang</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Jadwal Stock Opname</h2>
+    <div class="sub">Opname rutin: mingguan, tanggal 20, dan akhir bulan</div>
+    <div class="grid">
+      <div class="stat"><div class="label">Opname Mingguan Berikutnya</div><div class="value">${jadwal.mingguan}</div></div>
+      <div class="stat"><div class="label">Opname Tanggal 20 Berikutnya</div><div class="value">${jadwal.tgl20}</div></div>
+      <div class="stat"><div class="label">Opname Akhir Bulan Berikutnya</div><div class="value">${jadwal.akhirBulan}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Alur Kerja</h2>
+    <div class="sub">1) <b>Kode</b> daftarkan barang + resep varian roti (khusus Premix) → 2) <b>Masuk</b> catat pembelian → 3) <b>Produksi</b> pakai premix jadi beberapa varian roti sekaligus → 4) <b>Packing</b> pakai kardus untuk kemas roti per cabang → 5) <b>Retur</b> catat premix/roti yang dikembalikan → 6) <b>Penjualan</b> catat omzet → 7) Cek <b>Arus</b> untuk sisa stok dan <b>Laporan</b> untuk laba rugi.</div>
+  </div>
+  `;
+}
+
+function viewKode(){
+  const rows = items.map((it,idx)=>{
+    const s = stokItem(it.id);
+    const jmlResep = it.kategori==='premix' ? (it.resepList||[]).length : null;
+    return `<tr>
+      <td>${idx+1}</td>
+      <td><span class="kode-badge">${it.kode}</span></td>
+      <td><span class="tag ${it.kategori}">${KATEGORI[it.kategori].label}</span></td>
+      <td>${it.nama}</td>
+      <td>${it.satuan}</td>
+      <td>${rupiah(it.harga)}</td>
+      <td>${it.kategori==='premix' ? `${jenisHitungLabel(it.jenisHitung||'mix')}<div class="note" style="margin:2px 0 0 0;">hasil: ${satuanHasilItem(it)}</div>` : '-'}</td>
+      <td>${it.kategori==='premix' ? (jmlResep>0 ? jmlResep+' resep tersimpan' : '<span class="sisa-low">belum ada resep</span>') : '-'}</td>
+      <td class="${s.sisa<0?'sisa-low':'sisa-ok'}">${s.sisa.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td>${it.kategori==='bahan' ? `<button class="danger" style="color:var(--blue)" data-goto-keluar="1">+ Stok Keluar</button> ` : ''}<button class="danger" style="color:var(--blue)" data-edit-item="${it.id}">Edit</button> <button class="danger" data-del-item="${it.id}">Hapus</button></td>
+    </tr>`;
+  }).join('');
+
+  const premixItems = items.filter(i=>i.kategori==='premix');
+  const premixOptions = premixItems.map(it=>`<option value="${it.id}" ${it.id===resepBuilderItemId?'selected':''}>${it.kode} - ${it.nama}</option>`).join('');
+  const selectedItem = resepBuilderItemId ? itemById(resepBuilderItemId) : null;
+
+  let resepBuilderHtml = '';
+  if(selectedItem){
+    const satHasil = satuanHasilItem(selectedItem);
+    const jh = selectedItem.jenisHitung || 'mix';
+    const profilRows = (selectedItem.resepList||[]).map(profil=>{
+      const varianRows = profil.varian.map(v=>`<li>${v.nama}: ${v.min}${v.max&&v.max!==v.min? '-'+v.max:''} ${satHasil}</li>`).join('');
+      const kgTxt = profil.premixKg>0 ? ` — pakai ${profil.premixKg} ${selectedItem.satuan} premix (≈${(profil.premixKg/profil.resepQty).toLocaleString('id-ID',{maximumFractionDigits:3})} ${selectedItem.satuan}/resep)` : ' — <span class="sisa-low">belum diisi berat premix-nya</span>';
+      return `<div class="card" style="background:var(--cream);margin-bottom:8px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <b>${profil.resepQty} Resep (r)${kgTxt}</b>
+          <button class="danger" data-del-resep="${profil.id}" data-item="${selectedItem.id}">Hapus Resep Ini</button>
+        </div>
+        <ul style="margin:6px 0 0 18px;padding:0;font-size:12.5px;">${varianRows || '<li class="empty">Belum ada varian</li>'}</ul>
+      </div>`;
+    }).join('');
+
+    const tempRows = tempResepVarian.map((v,idx)=>`<tr>
+      <td>${v.nama}</td><td>${v.min}</td><td>${v.max}</td>
+      <td><button class="danger" data-del-temp-varian="${idx}">Hapus</button></td>
+    </tr>`).join('');
+
+    resepBuilderHtml = `
+    <div class="card">
+      <h2>Kelola Resep Varian — ${selectedItem.nama}</h2>
+      <div class="sub"><span class="tag premix">${jenisHitungLabel(jh)}</span> · hasil dalam <b>${satHasil}</b> — ${JENIS_HITUNG[jh].hint}</div>
+      <div class="sub">Contoh Mix (beberapa varian SEKALIGUS dari 1 resep yang sama): 1 resep Premix X → Roti A + Roti B bareng, isi Roti A dan Roti B di resep yang sama. Contoh Standar per R (tiap ukuran dibuat TERPISAH, JANGAN digabung 1 resep): Premix Chiffon — 1 resep khusus Kecil (isi 1 varian "Chiffon Kecil"), 1 resep terpisah khusus Sedang (isi 1 varian "Chiffon Sedang"), 1 resep terpisah lagi khusus Besar — masing-masing berdiri sendiri dengan berat premix & standar hasilnya sendiri.</div>
+      <h3 style="font-size:13px;margin:10px 0 4px 0;">Resep Tersimpan</h3>
+      ${profilRows || '<div class="empty">Belum ada resep untuk barang ini</div>'}
+      <h3 style="font-size:13px;margin:14px 0 4px 0;">Tambah Resep Baru</h3>
+      <form class="inline" id="form-resep-qty" style="margin-bottom:8px;">
+        <div class="field"><label>Jumlah Resep (r)</label><input type="number" step="any" min="0" id="resep-qty-input" value="${resepBuilderQty}" placeholder="cth: 2" required></div>
+        <div class="field"><label>Total Premix Dipakai (${selectedItem.satuan})</label><input type="number" step="any" min="0" id="resep-premix-kg-input" value="${resepBuilderPremixKg}" placeholder="cth: 2"></div>
+      </form>
+      <div class="note">"Total Premix Dipakai" = berapa ${selectedItem.satuan} premix yang habis untuk membuat jumlah resep di atas (opsional, tapi kalau diisi, tab Produksi bisa otomatis hitung berapa ${selectedItem.satuan} premix yang <b>sebenarnya diambil dari stok</b> saat produksi, bukan cuma jumlah resepnya).</div>
+      <div class="note">Tambahkan tiap varian roti yang dihasilkan dari resep ini beserta rentang hasilnya (${satHasil}), lalu simpan resepnya. ${jh==='standarTetap'?'Untuk Standar Tetap, cukup isi <b>1 baris varian</b> dengan Minimal=Maksimal sebagai standarnya.':''}</div>
+      <form class="inline" id="form-temp-varian" style="margin:8px 0;">
+        <div class="field"><label>Nama Varian</label><input id="temp-varian-nama" placeholder="cth: Chiffon Keju Kecil" required></div>
+        <div class="field"><label>Hasil Minimal (${satHasil})</label><input id="temp-varian-min" type="number" step="any" min="0" required></div>
+        <div class="field"><label>Hasil Maksimal (${satHasil})</label><input id="temp-varian-max" type="number" step="any" min="0" placeholder="samakan jika pasti"></div>
+        <button class="primary" type="submit">+ Tambah Baris Varian</button>
+      </form>
+      ${tempResepVarian.length>0 ? `<table><thead><tr><th>Varian</th><th>Min</th><th>Max</th><th></th></tr></thead><tbody>${tempRows}</tbody></table>` : ''}
+      <div style="margin-top:10px;">
+        <button class="primary" id="btn-simpan-resep" ${tempResepVarian.length===0?'disabled':''}>Simpan Resep Ini</button>
+        <button class="danger" id="btn-batal-resep" type="button">Batal</button>
+      </div>
+    </div>`;
+
+    if(jh==='standarPerR'){
+      const bulkRowsHtml = bulkResepRows.map((r,idx)=>`<tr>
+        <td><input type="text" class="bulk-resep-nama" data-idx="${idx}" value="${(r.nama||'').replace(/"/g,'&quot;')}" placeholder="cth: Chiffon Kecil" style="width:160px;"></td>
+        <td><input type="number" step="any" min="0" class="bulk-resep-standar" data-idx="${idx}" value="${r.standar}" placeholder="cth: 30" style="width:90px;"></td>
+        <td><input type="number" step="any" min="0" class="bulk-resep-premixkg" data-idx="${idx}" value="${r.premixKg}" placeholder="opsional" style="width:90px;"></td>
+        <td>${bulkResepRows.length>1?`<button type="button" class="danger" data-del-bulk-resep-row="${idx}">Hapus</button>`:''}</td>
+      </tr>`).join('');
+      resepBuilderHtml += `
+      <div class="card" style="background:var(--cream);">
+        <h2>Setup Cepat: Beberapa Ukuran Sekaligus</h2>
+        <div class="sub">Khusus Standar per R — isi semua ukuran/varian (misal Kecil, Sedang, Besar) dalam 1 form ini, tiap baris otomatis disimpan jadi resep TERPISAH sendiri-sendiri (1 resep = 1 baris, Min=Max=Standar), tanpa perlu isi form "Tambah Resep Baru" di atas berkali-kali.</div>
+        <table><thead><tr><th>Nama Ukuran/Varian</th><th>Standar Hasil (${satHasil}/resep)</th><th>Premix Dipakai (${selectedItem.satuan}, opsional)</th><th></th></tr></thead>
+        <tbody id="bulk-resep-tbody">${bulkRowsHtml}</tbody></table>
+        <div style="margin-top:10px;">
+          <button type="button" class="primary" id="btn-tambah-baris-bulk-resep">+ Tambah Baris</button>
+          <button type="button" class="primary" id="btn-simpan-bulk-resep">Simpan Semua sebagai Resep Terpisah</button>
+        </div>
+      </div>`;
+    }
+
+    const ak = selectedItem.acuanKonversi || {};
+    const akAda = ak.pcsPerKgMin!=null && ak.pcsPerKgMin!=='';
+    let akContoh = '';
+    if(akAda){
+      const berkurang = parseFloat(ak.berkurangBoxPercent)||0;
+      const isiPerBox = parseFloat(ak.isiPerBox)||0;
+      const pcsMin1 = parseFloat(ak.pcsPerKgMin)||0, pcsMax1 = parseFloat(ak.pcsPerKgMax)||0;
+      const boxTxt = (pcs)=> isiPerBox>0 ? Math.floor((pcs*(1-berkurang/100))/isiPerBox).toLocaleString('id-ID') : '-';
+      akContoh = `<div class="note">Contoh: 1 kg premix ini biasanya jadi <b>${pcsMin1}${pcsMax1&&pcsMax1!==pcsMin1?'-'+pcsMax1:''} pcs</b> roti${isiPerBox>0?` (≈ <b>${boxTxt(pcsMin1)}${pcsMax1&&pcsMax1!==pcsMin1?'-'+boxTxt(pcsMax1):''} box</b>, isi ${isiPerBox} pcs/box${berkurang>0?`, dikurangi ${berkurang}% saat dikemas box`:''})`:''}.</div>`;
+    }
+    resepBuilderHtml += `
+    <div class="card">
+      <h2>Acuan Konversi Premix → Pcs &amp; Box — ${selectedItem.nama}</h2>
+      <div class="sub">Beda dari resep varian di atas: ini perkiraan CEPAT total hasil dari berat premix (kg) yang dipakai anak produksi, dipakai di kalkulator tab Produksi. Isi rentang minimal-maksimal karena hasil tiap produksi bisa beda (misal premix manis 1 kg kadang jadi 45 pcs, kadang cuma 30 pcs).</div>
+      <form class="inline" id="form-acuan-konversi">
+        <div class="field"><label>Pcs per Kg (Minimal)</label><input type="number" step="any" min="0" name="pcsPerKgMin" value="${ak.pcsPerKgMin??''}" placeholder="cth: 30" required></div>
+        <div class="field"><label>Pcs per Kg (Maksimal)</label><input type="number" step="any" min="0" name="pcsPerKgMax" value="${ak.pcsPerKgMax??''}" placeholder="cth: 45" required></div>
+        <div class="field"><label>Isi per Box (pcs)</label><input type="number" step="any" min="0" name="isiPerBox" value="${ak.isiPerBox??''}" placeholder="cth: 10" required></div>
+        <div class="field"><label>Berkurang jika Dikemas Box (%)</label><input type="number" step="any" min="0" max="100" name="berkurangBoxPercent" value="${ak.berkurangBoxPercent??0}" placeholder="cth: 10"></div>
+        <button class="primary" type="submit">Simpan Acuan Konversi</button>
+      </form>
+      ${akContoh}
+    </div>`;
+  }
+
+  const jenisHitungOptions = (selected)=> Object.keys(JENIS_HITUNG).map(k=>`<option value="${k}" ${k===selected?'selected':''}>${JENIS_HITUNG[k].label}</option>`).join('');
+  const satuanHasilOptions = (selected)=> SATUAN_HASIL_LIST.map(s=>`<option value="${s}" ${s===selected?'selected':''}>${s}</option>`).join('');
+
+  const editItem = editingItemId ? itemById(editingItemId) : null;
+  const itemFormHtml = editItem ? `
+  <div class="card">
+    <h2>Edit Kode Barang — <span class="kode-badge">${editItem.kode}</span></h2>
+    <div class="sub">Kategori &amp; kode tidak bisa diubah supaya resep varian dan acuan konversi yang sudah tersimpan tetap aman. Ubah nama/satuan/harga${editItem.kategori==='premix'?'/jenis perhitungan/satuan hasil':''} di sini lalu simpan.</div>
+    <form class="inline" id="form-item">
+      <div class="field"><label>Kategori</label><input value="${KATEGORI[editItem.kategori].label}" disabled></div>
+      <div class="field"><label>Nama Barang</label><input name="nama" required value="${editItem.nama}"></div>
+      <div class="field"><label>Satuan${editItem.kategori==='premix'?' (stok premix, cth: kg)':''}</label><input name="satuan" required value="${editItem.satuan}"></div>
+      <div class="field"><label>Harga per Satuan (Rp)</label><input name="harga" type="number" required min="0" value="${editItem.harga}"></div>
+      ${editItem.kategori==='premix' ? `
+      <div class="field"><label>Jenis Perhitungan</label><select name="jenisHitung">${jenisHitungOptions(editItem.jenisHitung||'mix')}</select></div>
+      <div class="field"><label>Satuan Hasil</label><select name="satuanHasil">${satuanHasilOptions(satuanHasilItem(editItem))}</select></div>` : ''}
+      <button class="primary" type="submit">Simpan Perubahan</button>
+      <button class="danger" type="button" id="btn-batal-edit-item">Batal Edit</button>
+    </form>
+    ${editItem.kategori==='premix' ? `<div class="note">${JENIS_HITUNG[editItem.jenisHitung||'mix'].hint}</div>` : ''}
+  </div>` : `
+  <div class="card">
+    <h2>Tambah Kode Barang</h2>
+    <div class="sub">Kode dibuat otomatis (PMX/BHN/KRD + nomor urut)</div>
+    <form class="inline" id="form-item">
+      <div class="field"><label>Kategori</label>
+        <select name="kategori" id="item-kategori" onchange="document.getElementById('premix-only-fields').style.display = this.value==='premix' ? 'flex' : 'none';">
+          <option value="premix">Premix</option>
+          <option value="bahan">Bahan Baku</option>
+          <option value="kardus">Kardus</option>
+        </select>
+      </div>
+      <div class="field"><label>Nama Barang</label><input name="nama" required placeholder="cth: Premix Chiffon"></div>
+      <div class="field"><label>Satuan</label><input name="satuan" required placeholder="kg / resep / lusin"></div>
+      <div class="field"><label>Harga per Satuan (Rp)</label><input name="harga" type="number" required min="0"></div>
+      <div id="premix-only-fields" style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div class="field"><label>Jenis Perhitungan</label><select name="jenisHitung">${jenisHitungOptions('mix')}</select></div>
+        <div class="field"><label>Satuan Hasil</label><select name="satuanHasil">${satuanHasilOptions('pcs')}</select></div>
+      </div>
+      <button class="primary" type="submit">Tambah</button>
+    </form>
+    <div class="note">Untuk Premix, pilih Jenis Perhitungan sesuai standarnya: <b>Standar Tetap</b> (cth: Lapis Papa 10R=12 box, tinggal dikalikan), <b>Mix</b> (kalau 1 resep memang menghasilkan beberapa varian sekaligus dalam 1 kali produksi), <b>KG per R</b> (cth: Manis, dihitung dari berat premix per ukuran resep), <b>Standar per R</b> (cth: Chiffon &amp; Krumpul — tiap ukuran/varian dibuat TERPISAH satu resep sendiri-sendiri, punya standar sendiri, tidak dikalikan/dijumlah otomatis dari ukuran lain). Lalu atur resep varian rotinya di bagian bawah setelah barang ditambahkan (klik barangnya di kolom "Pilih Premix untuk Resep").</div>
+  </div>`;
+
+  return `
+  ${itemFormHtml}
+  <div class="card">
+    <h2>Daftar Kode Barang (${items.length})</h2>
+    <table><thead><tr><th>No</th><th>Kode</th><th>Kategori</th><th>Nama</th><th>Satuan</th><th>Harga</th><th>Jenis Hitung</th><th>Resep Varian</th><th>Sisa Stok</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="10" class="empty">Belum ada barang, tambahkan di atas</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Pilih Premix untuk Resep</h2>
+    <div class="sub">Pilih premix untuk melihat/menambah resep varian rotinya</div>
+    ${premixItems.length===0? '<div class="empty">Tambahkan barang kategori Premix dulu</div>' : `
+    <form class="inline"><div class="field" style="min-width:260px;"><label>Premix</label><select id="resep-item-select"><option value="">-- pilih --</option>${premixOptions}</select></div></form>`}
+  </div>
+  ${resepBuilderHtml}
+  `;
+}
+
+function viewTransaksi(tipe){
+  const label = tipe==='masuk' ? 'Stok Masuk (Pembelian)' : 'Stok Keluar (Pemakaian Manual)';
+  const itemsUntukForm = tipe==='keluar' ? items.filter(i=>i.kategori==='bahan') : items;
+  if(tipe==='masuk' && !masukSelectedItemId && itemsUntukForm.length>0) masukSelectedItemId = itemsUntukForm[0].id;
+  const options = itemsUntukForm.map(it=>`<option value="${it.id}" ${tipe==='masuk'&&it.id===masukSelectedItemId?'selected':''}>${it.kode} - ${it.nama} (${it.satuan})</option>`).join('');
+  const supplierOptions = SUPPLIERS.map(s=>`<option value="${s}">${s}</option>`).join('');
+
+  // -- Masuk: kalau barang yang dipilih adalah Premix yang sudah punya beberapa ukuran resep
+  // (misal 1R, 3R, 5R), tampilkan pilihan supaya bisa dicatat sekaligus (anak produksi biasanya
+  // ambil beberapa ukuran sekaligus, misal 5R x1 + 3R x1 + 1R x2) dan totalnya dihitung otomatis.
+  const masukItem = (tipe==='masuk' && masukSelectedItemId) ? itemById(masukSelectedItemId) : null;
+  const masukResepList = (masukItem && masukItem.kategori==='premix') ? (masukItem.resepList||[]) : [];
+  let masukMultiHtml = '';
+  if(tipe==='masuk' && masukResepList.length>0){
+    const resepRows = masukResepList.slice().sort((a,b)=>a.resepQty-b.resepQty).map(r=>{
+      const kgTxt = r.premixKg>0 ? ` = ${r.premixKg} ${masukItem.satuan}` : ' (belum ada acuan kg)';
+      const varianTxt = (r.varian||[]).map(v=>v.nama).join(', ') || 'belum ada varian';
+      return `<div class="field"><label>${r.resepQty}R${kgTxt}<br><span style="font-weight:400;font-size:10.5px;color:var(--brown-soft);">${varianTxt}</span></label><input type="number" min="0" step="any" class="masuk-resep-count-input" data-resep-id="${r.id}" placeholder="0x" oninput="hitungTotalMasukPremix();"></div>`;
+    }).join('');
+    masukMultiHtml = `
+    <div class="card" style="background:var(--cream);margin-bottom:10px;">
+      <h2 style="font-size:13px;">Pilih Ukuran Premix "${masukItem.nama}" yang Diterima</h2>
+      <div class="sub">Isi berapa kali tiap ukuran diterima (misal 5R x1, 3R x1, 1R x2) — total ${masukItem.satuan} yang masuk ke stok dihitung otomatis di kolom Jumlah bawah. <b>Pakai ini HANYA kalau kode barang "${masukItem.nama}" ini memang satu stok yang sama untuk semua ukuran</b> (misal premix curah yang dikemas ulang). Kalau tiap ukuran kemasan sebenarnya beda fisik/beda kode barang, pakai form "Catat Beberapa Barang Sekaligus" di bawah supaya stok tiap ukuran tidak kecampur.</div>
+      <form class="inline">${resepRows}</form>
+      <div class="note" id="masuk-total-premix-note">Total: 0 ${masukItem.satuan} (0 r)</div>
+    </div>`;
+  }
+
+  // -- Masuk: catat BEBERAPA KODE BARANG BERBEDA sekaligus (misal Manis 1R + 3R + 5R, tiap ukuran
+  // sudah jadi kode barang terpisah di tab Kode) — supaya stok & stock opname tiap ukuran tetap
+  // rapi terpisah, tidak ketuker/kecampur jadi satu angka gabungan.
+  let masukBanyakBarangHtml = '';
+  if(tipe==='masuk'){
+    const rowsHtml = masukMultiRows.map((r,idx)=>{
+      const itOpts = items.map(it=>`<option value="${it.id}" ${it.id===r.itemId?'selected':''}>${it.kode} - ${it.nama} (${it.satuan})</option>`).join('');
+      return `<tr>
+      <td><select class="masuk-multi-item" data-idx="${idx}"><option value="">-- pilih barang --</option>${itOpts}</select></td>
+      <td><input type="number" step="any" min="0" class="masuk-multi-qty" data-idx="${idx}" value="${r.qty}" placeholder="jumlah" style="width:90px;"></td>
+      <td><input type="text" class="masuk-multi-ket" data-idx="${idx}" value="${r.ket}" placeholder="opsional" style="width:120px;"></td>
+      <td>${masukMultiRows.length>1?`<button type="button" class="danger" data-del-masuk-multi-row="${idx}">Hapus</button>`:''}</td>
+    </tr>`;
+    }).join('');
+    masukBanyakBarangHtml = `
+    <div class="card">
+      <h2>Catat Beberapa Barang Sekaligus</h2>
+      <div class="sub">Untuk kondisi kemasan beda-beda per ukuran (misal Premix Manis 1R, 3R, 5R = 3 kode barang terpisah di tab Kode). Isi sampai 4 baris sekaligus, tiap baris stoknya bertambah sendiri-sendiri sesuai kode barangnya — tidak digabung jadi satu angka, supaya pas stock opname jelas sisa tiap ukuran berapa.</div>
+      <div class="inline" style="margin-bottom:8px;">
+        <div class="field"><label>Tanggal</label><input type="date" id="masuk-multi-tanggal" value="${today()}"></div>
+        <div class="field"><label>CV / Supplier</label><select id="masuk-multi-supplier">${supplierOptions}</select></div>
+      </div>
+      <table><thead><tr><th>Barang</th><th>Jumlah</th><th>Keterangan</th><th></th></tr></thead>
+      <tbody id="masuk-multi-tbody">${rowsHtml}</tbody></table>
+      <div style="margin-top:8px;">
+        <button type="button" class="primary" id="btn-tambah-baris-masuk-multi" ${masukMultiRows.length>=4?'disabled':''}>+ Tambah Baris</button>
+        <button type="button" class="primary" id="btn-simpan-masuk-multi">Simpan Semua Baris</button>
+      </div>
+    </div>`;
+  }
+
+  const f = filterTrx[tipe];
+  const kategoriOptions = Object.keys(KATEGORI).map(k=>`<option value="${k}" ${f.kategori===k?'selected':''}>${KATEGORI[k].label}</option>`).join('');
+
+  let list = trx.filter(t=>t.tipe===tipe);
+  if(f.kategori) list = list.filter(t=>{ const it=itemById(t.itemId); return it && it.kategori===f.kategori; });
+  if(f.dari) list = list.filter(t=>t.tanggal>=f.dari);
+  if(f.sampai) list = list.filter(t=>t.tanggal<=f.sampai);
+  list = list.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal));
+
+  const rows = list.map((t,idx)=>{
+    const it = itemById(t.itemId); if(!it) return '';
+    const nilai = it.harga*t.qty;
+    const isEditing = editingRow && editingRow.dataset==='trx' && editingRow.id===t.id;
+    if(isEditing){
+      return `<tr data-edit-row="trx-${t.id}">
+        <td>${idx+1}</td>
+        <td><span class="kode-badge">${it.kode}</span></td>
+        <td>${it.nama}</td>
+        ${tipe==='masuk' ? `<td><select class="edit-supplier">${SUPPLIERS.map(s=>`<option ${s===t.supplier?'selected':''}>${s}</option>`).join('')}</select></td>` : ''}
+        <td><input type="number" step="any" min="0" class="edit-qty" value="${t.qty}" style="width:90px;"></td>
+        <td>${rupiah(nilai)}</td>
+        <td><input type="text" class="edit-ket" value="${t.ket||''}" style="width:120px;"></td>
+        <td><input type="date" class="edit-tanggal" value="${t.tanggal}" style="width:130px;"></td>
+        <td>
+          <button class="primary" data-save-edit-trx="${t.id}" style="padding:5px 10px;">Simpan</button>
+          <button class="danger" data-batal-edit>Batal</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+      <td>${idx+1}</td>
+      <td><span class="kode-badge">${it.kode}</span></td>
+      <td>${it.nama}</td>
+      ${tipe==='masuk' ? `<td>${t.supplier||'-'}</td>` : ''}
+      <td>${t.qty.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td>${rupiah(nilai)}</td>
+      <td>${t.ket||'-'}</td>
+      <td>${t.tanggal}</td>
+      <td>
+        <button class="danger" style="color:var(--blue)" data-edit-trx="${t.id}">Edit</button>
+        <button class="danger" data-del-trx="${t.id}">Hapus</button>
+      </td>
+    </tr>${renderRiwayatEditBoxRow(riwayatEditUntuk('trx', t.id))}`;
+  }).join('');
+
+  return `
+  ${tipe==='masuk' ? masukBanyakBarangHtml : ''}
+  <div class="card">
+    <h2>${label}${tipe==='masuk'?' — Barang Tunggal':''}</h2>
+    ${tipe==='keluar' ? `<div class="note">Premix keluar dicatat lewat tab <b>Produksi</b>, kardus keluar dicatat lewat tab <b>Packing</b>, dan retur dicatat lewat tab <b>Retur</b> — supaya stoknya tidak berkurang dobel. Tab ini khusus untuk pemakaian Bahan Baku di luar produksi (misal rusak/hilang/dipakai lain).</div>` : ''}
+    ${itemsUntukForm.length===0 ? `<div class="empty">${tipe==='keluar' ? 'Belum ada Bahan Baku terdaftar di tab Kode' : 'Tambahkan barang dulu di tab Kode'}</div>` : `
+    ${masukMultiHtml}
+    <form class="inline" id="form-trx" data-tipe="${tipe}" style="margin-top:10px;">
+      <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+      <div class="field"><label>Barang</label><select name="itemId" id="trx-item-select" required>${options}</select></div>
+      ${tipe==='masuk' ? `<div class="field"><label>CV / Supplier</label><select name="supplier" required>${supplierOptions}</select></div>` : ''}
+      <div class="field"><label>Jumlah${masukResepList.length>0?' (otomatis)':''}</label><input name="qty" id="trx-qty-input" type="number" step="any" min="0" ${masukResepList.length>0?'readonly':''} required></div>
+      <div class="field"><label>Keterangan</label><input name="ket" placeholder="opsional"></div>
+      <button class="primary" type="submit">Simpan</button>
+    </form>`}
+  </div>
+  <div class="card">
+    <h2>Filter Riwayat</h2>
+    <form class="inline" id="form-filter-trx" data-tipe="${tipe}">
+      <div class="field"><label>Kategori</label><select name="kategori"><option value="">Semua</option>${kategoriOptions}</select></div>
+      <div class="field"><label>Dari Tanggal</label><input type="date" name="dari" value="${f.dari}"></div>
+      <div class="field"><label>Sampai Tanggal</label><input type="date" name="sampai" value="${f.sampai}"></div>
+      <button class="primary" type="submit">Terapkan Filter</button>
+      <button class="danger" type="button" id="btn-reset-filter-trx">Reset</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Riwayat ${label} (${list.length}${list.length!==trx.filter(t=>t.tipe===tipe).length ? ' dari '+trx.filter(t=>t.tipe===tipe).length : ''})</h2>
+    <table><thead><tr><th>No</th><th>Kode</th><th>Barang</th>${tipe==='masuk'?'<th>CV/Supplier</th>':''}<th>Jumlah</th><th>Nilai</th><th>Ket</th><th>Tanggal</th><th></th></tr></thead>
+    <tbody>${rows || `<tr><td colspan="${tipe==='masuk'?9:8}" class="empty">Tidak ada transaksi sesuai filter</td></tr>`}</tbody></table>
+  </div>
+  `;
+}
+function renderRiwayatEditBoxRow(list){
+  if(!list || list.length===0) return '';
+  const rows = list.map(r=>`<li>${new Date(r.waktu).toLocaleString('id-ID')} — ${r.perubahan.join('; ')}</li>`).join('');
+  return `<tr><td colspan="9"><div class="note"><b>Riwayat edit:</b><ul style="margin:4px 0 0 16px;padding:0;">${rows}</ul></div></td></tr>`;
+}
+
+function viewArus(){
+  const varianNama = semuaVarianNama();
+  const rotiRows = varianNama.map(nama=>{
+    const s = stokVarianGudang(nama);
+    return `<tr>
+      <td>${nama}</td>
+      <td>${s.dihasilkan.toLocaleString('id-ID')} pcs</td>
+      <td>${s.dikemas.toLocaleString('id-ID')} pcs</td>
+      <td class="${s.sisa<0?'sisa-low':'sisa-ok'}">${s.sisa.toLocaleString('id-ID')} pcs</td>
+    </tr>`;
+  }).join('');
+
+  const cabangHeader = TUJUAN_PACKING.map(c=>`<th>${c}</th>`).join('');
+  const cabangRows = varianNama.map(nama=>{
+    const cells = TUJUAN_PACKING.map(c=>{
+      const s = stokVarianCabang(nama, c);
+      return `<td>${s.efektif.toLocaleString('id-ID')}${s.returPcs>0?` <span class="sisa-low">(-${s.returPcs} retur)</span>`:''}</td>`;
+    }).join('');
+    return `<tr><td>${nama}</td>${cells}</tr>`;
+  }).join('');
+
+  const rows = items.map((it,idx)=>{
+    const s = stokItem(it.id);
+    const nilaiSisa = s.sisa*it.harga;
+    return `<tr>
+      <td>${idx+1}</td>
+      <td><span class="kode-badge">${it.kode}</span></td>
+      <td><span class="tag ${it.kategori}">${KATEGORI[it.kategori].label}</span></td>
+      <td>${it.nama}</td>
+      <td>${s.masuk.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td>${s.keluar.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td class="${s.sisa<0?'sisa-low':'sisa-ok'}">${s.sisa.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td>${rupiah(nilaiSisa)}</td>
+    </tr>`;
+  }).join('');
+
+  const totalNilaiSisa = items.reduce((sum,it)=> sum + stokItem(it.id).sisa*it.harga, 0);
+  const minus = items.filter(it=>stokItem(it.id).sisa<0).length;
+
+  return `
+  <div class="card">
+    <h2>Stok Roti Jadi di Gudang (Belum Dikemas)</h2>
+    <div class="sub">Hasil Produksi dikurangi yang sudah dikemas per varian — bukan bahan baku, tapi produk jadi. Satu premix bisa menghasilkan beberapa varian sekaligus.</div>
+    <table><thead><tr><th>Varian Roti</th><th>Total Dihasilkan</th><th>Sudah Dikemas</th><th>Sisa Belum Dikemas</th></tr></thead>
+    <tbody>${rotiRows || '<tr><td colspan="4" class="empty">Belum ada produksi</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Stok Roti Terkirim per Cabang / Stock Toko (setelah Retur)</h2>
+    <div class="sub">Jumlah yang sudah dipacking ke tiap cabang atau Stock Toko, dikurangi retur roti dari tujuan tsb</div>
+    <table><thead><tr><th>Varian Roti</th>${cabangHeader}</tr></thead>
+    <tbody>${cabangRows || `<tr><td colspan="${TUJUAN_PACKING.length+1}" class="empty">Belum ada packing</td></tr>`}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Arus Stok — Total Masuk, Keluar &amp; Sisa per Barang</h2>
+    <div class="sub">Ini kartu stok otomatis: Sisa Stok = Total Masuk − Total Keluar (retur premix sudah ikut mengurangi lewat transaksi keluar)</div>
+    <div class="grid">
+      <div class="stat"><div class="label">Total Nilai Sisa Stok</div><div class="value">${rupiah(totalNilaiSisa)}</div></div>
+      <div class="stat ${minus>0?'neg':'pos'}"><div class="label">Barang Minus Stok</div><div class="value">${minus}</div></div>
+    </div>
+    <table><thead><tr><th>No</th><th>Kode</th><th>Kategori</th><th>Nama</th><th>Total Masuk</th><th>Total Keluar</th><th>Sisa Stok</th><th>Nilai Sisa</th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="8" class="empty">Belum ada barang</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+
+function viewOpname(){
+  const jadwal = jadwalOpnameBerikutnya();
+  const itemRows = items.map((it,idx)=>{
+    const s = stokItem(it.id).sisa;
+    return `<tr>
+      <td>${idx+1}</td>
+      <td><span class="kode-badge">${it.kode}</span></td>
+      <td>${it.nama}</td>
+      <td>${s.toLocaleString('id-ID')} ${it.satuan}</td>
+      <td><input type="number" step="any" class="opname-fisik" data-item="${it.id}" data-satuan="${it.satuan}" data-sistem="${s}" placeholder="${s}"></td>
+    </tr>`;
+  }).join('');
+
+  const histRows = opname.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map((o,idx)=>{
+    const totalSelisihNilai = o.entries.reduce((s,e)=>{ const it=itemById(e.itemId); return s + (it? e.selisih*it.harga : 0); },0);
+    return `<tr>
+      <td>${idx+1}</td>
+      <td>${o.tanggal}</td>
+      <td>${o.jenis}</td>
+      <td>${o.entries.filter(e=>e.selisih!==0).length} dari ${o.entries.length} beda</td>
+      <td class="${totalSelisihNilai<0?'sisa-low':'sisa-ok'}">${rupiah(totalSelisihNilai)}</td>
+      <td>${o.diterapkan ? 'Sudah disesuaikan' : `<button class="danger" style="color:var(--teal)" data-terapkan-opname="${o.id}">Sesuaikan Stok</button>`}</td>
+      <td><button class="danger" data-del-opname="${o.id}">Hapus</button></td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <h2>Jadwal Opname</h2>
+    <div class="grid">
+      <div class="stat"><div class="label">Mingguan Berikutnya</div><div class="value">${jadwal.mingguan}</div></div>
+      <div class="stat"><div class="label">Tanggal 20 Berikutnya</div><div class="value">${jadwal.tgl20}</div></div>
+      <div class="stat"><div class="label">Akhir Bulan Berikutnya</div><div class="value">${jadwal.akhirBulan}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Input Stock Opname</h2>
+    <div class="sub">Isi stok fisik hasil hitung langsung di gudang. Kosongkan kalau sama dengan stok sistem.</div>
+    ${items.length===0 ? '<div class="empty">Tambahkan barang dulu di tab Kode</div>' : `
+    <form id="form-opname">
+      <div class="inline" style="margin-bottom:10px;">
+        <div class="field"><label>Tanggal Opname</label><input type="date" id="opname-tanggal" value="${today()}" required></div>
+        <div class="field"><label>Jenis</label>
+          <select id="opname-jenis">
+            <option value="Mingguan">Mingguan</option>
+            <option value="Tanggal 20">Tanggal 20</option>
+            <option value="Akhir Bulan">Akhir Bulan</option>
+            <option value="Lainnya">Lainnya</option>
+          </select>
+        </div>
+        <div class="field"><label>Catatan</label><input type="text" id="opname-catatan" placeholder="opsional"></div>
+      </div>
+      <table><thead><tr><th>No</th><th>Kode</th><th>Barang</th><th>Stok Sistem</th><th>Stok Fisik (hasil hitung)</th></tr></thead>
+      <tbody>${itemRows}</tbody></table>
+      <div style="margin-top:12px;"><button class="primary" type="submit">Simpan Opname</button></div>
+    </form>`}
+  </div>
+  <div class="card">
+    <h2>Riwayat Opname (${opname.length})</h2>
+    <table><thead><tr><th>No</th><th>Tanggal</th><th>Jenis</th><th>Barang Beda</th><th>Nilai Selisih</th><th>Penyesuaian</th><th></th></tr></thead>
+    <tbody>${histRows || '<tr><td colspan="7" class="empty">Belum ada opname</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+
+function standarProfilTotal(profil){
+  return (profil.varian||[]).reduce((s,v)=>{
+    const max = (v.max!=null && v.max!=='') ? v.max : v.min;
+    return s + (Number(v.min)+Number(max))/2;
+  }, 0);
+}
+function viewProduksi(){
+  const premixItems = items.filter(i=>i.kategori==='premix');
+  const options = premixItems.map(it=>`<option value="${it.id}" ${it.id===produksiSelectedItemId?'selected':''}>${it.kode} - ${it.nama}</option>`).join('');
+  const rows = produksi.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map((p,idx)=>{
+    const it = itemById(p.premixItemId);
+    const satHasil = satuanHasilItem(it);
+    const isSPR = p.resepDiambilManual!=null;
+    const rincian = (p.varianHasil||[]).map(v=>{
+      if(isSPR){
+        const diambilTxt = (v.diambil!=null) ? `, diambil ${v.diambil.toLocaleString('id-ID',{maximumFractionDigits:2})}` : '';
+        return `${v.nama}: ${v.jumlah.toLocaleString('id-ID')} ${satHasil} <span class="note" style="margin:0;">(CEK ${v.cek!=null?v.cek.toLocaleString('id-ID',{maximumFractionDigits:2}):'-'}${diambilTxt})</span>`;
+      }
+      let tanda = '';
+      if(v.min!=null && v.max!=null && (v.min>0 || v.max>0)){
+        if(v.jumlah < v.min) tanda = ` <span class="sisa-low">(−${(v.min-v.jumlah).toLocaleString('id-ID')})</span>`;
+        else if(v.jumlah > v.max) tanda = ` <span class="sisa-ok">(+${(v.jumlah-v.max).toLocaleString('id-ID')})</span>`;
+      }
+      return `${v.nama}: ${v.jumlah.toLocaleString('id-ID')} ${satHasil}${tanda}`;
+    }).join(', ');
+    const standarJadi = p.standarJadi!=null ? p.standarJadi : null;
+    const selisihTotal = standarJadi!=null ? (p.totalHasil||0)-standarJadi : null;
+    const premixSeharusnya = p.premixSeharusnya!=null ? p.premixSeharusnya : null;
+    const isEditing = editingRow && editingRow.dataset==='produksi' && editingRow.id===p.id;
+    if(isEditing){
+      return `<tr data-edit-row="produksi-${p.id}">
+        <td>${idx+1}</td>
+        <td>${it? `<span class="kode-badge">${it.kode}</span> ${it.nama}` : '-'}</td>
+        <td><input type="number" step="any" min="0" class="edit-qty" value="${p.qtyPremix||0}" style="width:90px;"></td>
+        <td>${rincian || '-'}</td>
+        <td>${(p.totalHasil||0).toLocaleString('id-ID')} ${satHasil}</td>
+        <td>${standarJadi!=null? standarJadi.toLocaleString('id-ID',{maximumFractionDigits:1}):'-'}</td>
+        <td>${selisihTotal!=null? `<span class="${selisihTotal<0?'sisa-low':'sisa-ok'}">${selisihTotal>0?'+':''}${selisihTotal.toLocaleString('id-ID',{maximumFractionDigits:1})}</span>`:'-'}</td>
+        <td>${premixSeharusnya!=null? premixSeharusnya.toLocaleString('id-ID',{maximumFractionDigits:2}):'-'}</td>
+        <td><input type="text" class="edit-ket" value="${p.ket||''}" style="width:110px;"></td>
+        <td><input type="date" class="edit-tanggal" value="${p.tanggal}" style="width:130px;"></td>
+        <td>
+          <button class="primary" data-save-edit-produksi="${p.id}" style="padding:5px 10px;">Simpan</button>
+          <button class="danger" data-batal-edit>Batal</button>
+        </td>
+      </tr>`;
+    }
+    const rincianResepTxt = isSPR ? 'diambil manual' : ((p.resepRincian && p.resepRincian.length>0) ? p.resepRincian.map(r=>`${r.resepQty}Rx${r.count}`).join('+') : `${(p.qtyPremix||0).toLocaleString('id-ID')} resep`);
+    const selisihResepTxt = isSPR ? (()=>{ const s = p.selisihResepManual||0; return ` <span class="${Math.abs(s)<=0.5?'sisa-ok':'sisa-low'}">(selisih ${s>0?'+':''}${s.toLocaleString('id-ID',{maximumFractionDigits:2})})</span>`; })() : '';
+    return `<tr>
+      <td>${idx+1}</td>
+      <td>${it? `<span class="kode-badge">${it.kode}</span> ${it.nama}${it.kategori==='premix'?` <span class="note" style="margin:0;">(${jenisHitungLabel(it.jenisHitung||'mix')})</span>`:''}${p.labelBatch?` <span class="note" style="margin:0;">[${p.labelBatch}]</span>`:''}` : '-'}</td>
+      <td>${p.premixDiambil!=null ? p.premixDiambil.toLocaleString('id-ID',{maximumFractionDigits:3})+' '+(it?it.satuan:'')+` <span class="note" style="margin:0;">(${rincianResepTxt})</span>` : (p.qtyPremix||0).toLocaleString('id-ID')+' '+(it?it.satuan:'')+` <span class="note" style="margin:0;">(${rincianResepTxt})</span>`}</td>
+      <td>${rincian || '-'}</td>
+      <td>${(p.totalHasil||0).toLocaleString('id-ID')} ${satHasil}</td>
+      <td>${standarJadi!=null? standarJadi.toLocaleString('id-ID',{maximumFractionDigits:1})+' '+satHasil:'-'}</td>
+      <td>${selisihTotal!=null? `<span class="${selisihTotal<0?'sisa-low':'sisa-ok'}">${selisihTotal>0?'+':''}${selisihTotal.toLocaleString('id-ID',{maximumFractionDigits:1})} ${satHasil}</span>`:'-'}</td>
+      <td>${premixSeharusnya!=null? premixSeharusnya.toLocaleString('id-ID',{maximumFractionDigits:2})+(isSPR?' Σcek':' resep')+selisihResepTxt :'-'}</td>
+      <td>${p.ket||'-'}</td>
+      <td>${p.tanggal}</td>
+      <td>
+        <button class="danger" style="color:var(--blue)" data-edit-produksi="${p.id}">Edit</button>
+        <button class="danger" data-del-produksi="${p.id}">Hapus</button>
+      </td>
+    </tr>${renderRiwayatEditBoxRow(riwayatEditUntuk('produksi', p.id))}`;
+  }).join('');
+
+  const selectedItem = produksiSelectedItemId ? itemById(produksiSelectedItemId) : null;
+  let formBody = '';
+  if(selectedItem){
+    const satHasil = satuanHasilItem(selectedItem);
+    const jh = selectedItem.jenisHitung || 'mix';
+    const resepList = selectedItem.resepList||[];
+    if(resepList.length>0 && jh==='standarPerR'){
+      // -- Standar per R: tiap rasa+ukuran adalah resep TERPISAH berdiri sendiri (bukan
+      // digabung/dikalikan). Tidak perlu isi "berapa kali dipakai" — cukup isi hasil aktual
+      // per varian, sistem hitung CEK (=aktual÷standar per 1 resep) otomatis per baris,
+      // lalu dijumlah jadi "Total Jadi (setara resep)" untuk dibandingkan manual dengan
+      // jumlah resep yang benar-benar diambil dari stok hari itu (meniru pola cek manual).
+      const resepSorted = resepList.slice().sort((a,b)=>a.resepQty-b.resepQty);
+      const varianRowsHtml = resepSorted.map(r=>{
+        const v = (r.varian||[])[0] || {nama:'(belum ada varian)', min:0, max:0};
+        const standar = (Number(v.min)+Number(v.max!=null&&v.max!==''?v.max:v.min))/2;
+        const namaEsc = v.nama.replace(/"/g,'&quot;');
+        return `<tr data-varian-row="${namaEsc}" data-resep-id="${r.id}">
+          <td>${v.nama}</td>
+          <td>${standar>0? standar.toLocaleString('id-ID',{maximumFractionDigits:2}) : '-'} ${satHasil}</td>
+          <td><input type="number" step="any" min="0" class="produksi-varian-diambil-input" placeholder="cth: 12/20/50" oninput="hitungRingkasanProduksiStandarPerR();"></td>
+          <td><input type="number" min="0" class="produksi-varian-input" data-nama="${namaEsc}" data-standar="${standar}" data-satuan="${satHasil}" placeholder="hasil aktual (${satHasil})" oninput="hitungRingkasanProduksiStandarPerR();"></td>
+          <td><span class="selisih-badge" data-cek-for="${namaEsc}">-</span></td>
+          <td><span class="selisih-badge" data-selisih-row-for="${namaEsc}">-</span></td>
+        </tr>`;
+      }).join('');
+      formBody = `
+      <div class="sub" style="margin-top:0;"><span class="tag premix">${jenisHitungLabel(jh)}</span> · hasil dalam <b>${satHasil}</b></div>
+      <div class="note">Tiap rasa/ukuran berdiri sendiri. Isi <b>"Premix Diambil"</b> per rasa/ukuran sesuai jumlah yang benar-benar diambil hari itu (boleh beda-beda tiap ukuran, misal Kecil ambil 12, Sedang 20, Besar 50), lalu isi hasil aktualnya. CEK dihitung otomatis = Hasil Aktual ÷ Standar per 1 resep, dan Selisih per baris = CEK − Premix Diambil.</div>
+      <table><thead><tr><th>Rasa / Ukuran</th><th>Standar per 1 Resep</th><th>Premix Diambil (jml)</th><th>Hasil Aktual (${satHasil})</th><th>CEK</th><th>Selisih (CEK−Diambil)</th></tr></thead>
+      <tbody id="produksi-varian-tbody">${varianRowsHtml}</tbody></table>
+      <div class="grid" id="produksi-ringkasan" style="margin-top:10px;">
+        <div class="stat"><div class="label">Total Jadi (${satHasil})</div><div class="value" id="rp-jadi">0 ${satHasil}</div></div>
+        <div class="stat"><div class="label">Total Jadi (setara resep, Σ CEK)</div><div class="value" id="rp-cek-total">0.0</div></div>
+        <div class="stat"><div class="label">Total Premix Diambil (Σ)</div><div class="value" id="rp-diambil-total">-</div></div>
+        <div class="stat" id="rp-selisih-resep-box"><div class="label">Selisih Total (Σ CEK − Σ Diambil)</div><div class="value" id="rp-selisih-resep">-</div></div>
+      </div>
+      <div class="note">Toleransi selisih default ±0.5 resep — <span class="sisa-ok">hijau</span> kalau masih dalam toleransi, <span class="sisa-low">merah</span> kalau di luar toleransi (kemungkinan ada yang kecatat salah/kelewat).</div>
+      <form class="inline" id="form-produksi" style="margin-top:12px;">
+        <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+        <div class="field"><label>Label/Kategori Batch</label><input name="labelBatch" placeholder="cth: Ori 2R (opsional)"></div>
+        <div class="field"><label>Keterangan</label><input name="ket" placeholder="opsional"></div>
+        <button class="primary" type="submit">Simpan Produksi</button>
+      </form>`;
+    } else if(resepList.length>0){
+      const resepSorted = resepList.slice().sort((a,b)=>a.resepQty-b.resepQty);
+      const resepCountRows = resepSorted.map(r=>{
+        const kgTxt = r.premixKg>0 ? ` = ${r.premixKg} ${selectedItem.satuan}` : ' (belum ada acuan kg)';
+        const varianTxt = (r.varian||[]).map(v=>v.nama).join(', ') || 'belum ada varian';
+        return `<div class="field"><label>${r.resepQty}R${kgTxt}<br><span style="font-weight:400;font-size:10.5px;color:var(--brown-soft);">${varianTxt}</span></label><input type="number" min="0" step="any" class="produksi-resep-count-input" data-resep-id="${r.id}" placeholder="0x" oninput="updateProduksiAcuanGabungan(); hitungRingkasanProduksi();"></div>`;
+      }).join('');
+      // gabungkan semua nama varian dari semua ukuran resep (1R/3R/5R dst) barang ini
+      const varianUnion = [];
+      resepList.forEach(r=>{ (r.varian||[]).forEach(v=>{ if(!varianUnion.includes(v.nama)) varianUnion.push(v.nama); }); });
+      const varianRowsHtml = varianUnion.map(nama=>`<tr data-varian-row="${nama.replace(/"/g,'&quot;')}">
+        <td>${nama}</td>
+        <td><span data-acuan-for="${nama.replace(/"/g,'&quot;')}">-</span></td>
+        <td><input type="number" min="0" class="produksi-varian-input" data-nama="${nama.replace(/"/g,'&quot;')}" data-min="" data-max="" data-satuan="${satHasil}" placeholder="hasil aktual (${satHasil})" oninput="cekSelisihProduksi(this); hitungRingkasanProduksi();"></td>
+        <td><span class="selisih-badge" data-selisih-for="${nama.replace(/"/g,'&quot;')}">-</span></td>
+      </tr>`).join('');
+      formBody = `
+      <div class="sub" style="margin-top:0;"><span class="tag premix">${jenisHitungLabel(jh)}</span> · hasil dalam <b>${satHasil}</b></div>
+      <div class="note">Isi berapa kali tiap ukuran resep dipakai — misal anak produksi ambil 5R x1, 3R x1, 1R x2, isi angkanya di kolom masing-masing. Sistem otomatis menjumlah jadi total resep &amp; total premix (${selectedItem.satuan}) yang sebenarnya harus dikeluarkan dari stok.</div>
+      <form class="inline" id="produksi-resep-multi" style="margin:8px 0 10px 0;">${resepCountRows}</form>
+      <table><thead><tr><th>Varian Roti</th><th>Rentang Hasil (Acuan Gabungan)</th><th>Hasil Aktual (${satHasil})</th><th>Selisih dari Standar</th></tr></thead>
+      <tbody id="produksi-varian-tbody">${varianRowsHtml}</tbody></table>
+      <div class="note">Rentang Acuan Gabungan otomatis mengikuti ukuran resep yang diisi di atas. Selisih otomatis muncul saat isi hasil aktual: <span class="sisa-low">merah (−)</span> kalau kurang dari standar, <span class="sisa-ok">hijau (+)</span> kalau lebih dari standar atau sesuai.</div>
+      <div class="grid" id="produksi-ringkasan" style="margin-top:10px;">
+        <div class="stat"><div class="label">Standar Jadi (acuan)</div><div class="value" id="rp-standar">0 ${satHasil}</div></div>
+        <div class="stat"><div class="label">Total Jadi (aktual)</div><div class="value" id="rp-jadi">0 ${satHasil}</div></div>
+        <div class="stat" id="rp-selisih-box"><div class="label">Selisih</div><div class="value" id="rp-selisih">0 ${satHasil}</div></div>
+        <div class="stat"><div class="label">Premix Seharusnya Dipakai</div><div class="value" id="rp-premix-seharusnya">-</div></div>
+        <div class="stat" id="rp-premix-diambil-box"><div class="label">Premix Diambil dari Stok</div><div class="value" id="rp-premix-diambil">-</div></div>
+      </div>
+      <form class="inline" id="form-produksi" style="margin-top:12px;">
+        <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+        <div class="field"><label>Keterangan</label><input name="ket" placeholder="opsional"></div>
+        <button class="primary" type="submit">Simpan Produksi</button>
+      </form>
+      <div class="note" id="produksi-belum-kg-note"></div>`;
+    } else {
+      const tempRows = produksiManualRows.map((v,idx)=>`<tr><td>${v.nama}</td><td>${v.jumlah}</td><td><button class="danger" data-del-manual-varian="${idx}">Hapus</button></td></tr>`).join('');
+      formBody = `
+      <div class="note">Barang ini belum punya resep tersimpan (atur di tab Kode). Sementara isi manual varian & jumlah hasilnya di bawah ini — perhitungan standar/selisih otomatis hanya tersedia untuk premix yang sudah punya resep.</div>
+      <form class="inline" id="form-manual-varian" style="margin:8px 0;">
+        <div class="field"><label>Nama Varian</label><input id="manual-varian-nama" required placeholder="cth: Roti Manis Coklat"></div>
+        <div class="field"><label>Jumlah (${satHasil})</label><input id="manual-varian-jumlah" type="number" min="0" required></div>
+        <button class="primary" type="submit">+ Tambah Varian</button>
+      </form>
+      ${produksiManualRows.length>0? `<table><thead><tr><th>Varian</th><th>Jumlah</th><th></th></tr></thead><tbody>${tempRows}</tbody></table>` : ''}
+      <form class="inline" id="form-produksi-manual" style="margin-top:12px;">
+        <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+        <div class="field"><label>Jumlah Premix Dipakai</label><input name="qtyPremix" type="number" step="any" min="0" required></div>
+        <div class="field"><label>Keterangan</label><input name="ket" placeholder="opsional"></div>
+        <button class="primary" type="submit" ${produksiManualRows.length===0?'disabled':''}>Simpan Produksi</button>
+      </form>`;
+    }
+  }
+
+  const kalkulatorHtml = kalkulatorAcuanHtml(selectedItem);
+
+  // -- Catat Produksi: banyak premix/ukuran sekaligus (misal Manis 3R + Manis 5R hari yang sama).
+  // Tiap baris mengurangi stok kode barangnya sendiri-sendiri (arus tetap rapi terpisah per kode),
+  // tapi kalau "Jadi Roti Apa" namanya sama, totalnya otomatis digabung di ringkasan bawah.
+  const produksiMultiRowsHtml = produksiMultiRows.map((r,idx)=>{
+    const it = r.itemId ? itemById(r.itemId) : null;
+    const premixOptsRow = premixItems.map(pi=>`<option value="${pi.id}" ${pi.id===r.itemId?'selected':''}>${pi.kode} - ${pi.nama}</option>`).join('');
+    const resepOptsRow = it ? (it.resepList||[]).map(rs=>{
+      const kgTxt = rs.premixKg>0 ? ` = ${rs.premixKg} ${it.satuan}` : '';
+      return `<option value="${rs.id}" ${rs.id===r.resepId?'selected':''}>${rs.resepQty}R${kgTxt}</option>`;
+    }).join('') : '';
+    const satRow = it ? satuanHasilItem(it) : 'pcs';
+    return `<tr>
+      <td><select class="pm-item" data-idx="${idx}"><option value="">-- pilih premix --</option>${premixOptsRow}</select>${it?`<div class="note" style="margin:2px 0 0 0;">${jenisHitungLabel(it.jenisHitung||'mix')} · ${satRow}</div>`:''}</td>
+      <td><select class="pm-resep" data-idx="${idx}" ${!it?'disabled':''}><option value="">-- pilih resep --</option>${resepOptsRow}</select></td>
+      <td><input type="number" min="0" step="any" class="pm-paket" data-idx="${idx}" value="${r.paket}" placeholder="1" style="width:70px;"></td>
+      <td><input type="text" class="pm-hasilnama" data-idx="${idx}" value="${r.hasilNama}" placeholder="cth: Roti Manis" style="width:140px;"></td>
+      <td><input type="number" min="0" class="pm-hasiljumlah" data-idx="${idx}" value="${r.hasilJumlah}" placeholder="${satRow}" style="width:90px;"></td>
+      <td>${produksiMultiRows.length>1?`<button type="button" class="danger" data-del-produksi-multi-row="${idx}">Hapus</button>`:''}</td>
+    </tr>`;
+  }).join('');
+  const produksiMultiHtml = `
+  <div class="card">
+    <h2>Catat Produksi: Banyak Premix / Ukuran Sekaligus</h2>
+    <div class="sub">Untuk hari yang ambil beberapa kode premix sekaligus (misal Manis 3R + Manis 5R, atau Krumpul 1R + 3R) — tiap baris tetap mengurangi stok kode barangnya masing-masing (arus/stok tiap ukuran tetap rapi terpisah untuk stock opname), tapi kalau "Jadi Roti Apa" ditulis sama (misal sama-sama "Roti Manis"), totalnya otomatis digabung jadi satu angka di ringkasan bawah — contoh: 3R jadi 120 + 5R jadi 200 = Total 320. Satuan hasil ikut jenis perhitungan tiap premix (lihat catatan di bawah nama premixnya) — kalau baris yang digabung beda satuan (misal box dicampur pcs), sebaiknya "Jadi Roti Apa" ditulis beda supaya tidak ikut dijumlah jadi satu angka.</div>
+    <table><thead><tr><th>Premix</th><th>Resep/Ukuran</th><th>Jml Paket</th><th>Jadi Roti Apa</th><th>Hasil Aktual</th><th></th></tr></thead>
+    <tbody id="produksi-multi-tbody">${produksiMultiRowsHtml}</tbody></table>
+    <div style="margin-top:8px;">
+      <button type="button" class="primary" id="btn-tambah-baris-produksi-multi" ${produksiMultiRows.length>=4?'disabled':''}>+ Tambah Baris</button>
+    </div>
+    <div id="produksi-multi-total" style="margin-top:10px;"></div>
+    <form class="inline" style="margin-top:10px;">
+      <div class="field"><label>Tanggal</label><input type="date" id="produksi-multi-tanggal" value="${today()}"></div>
+      <div class="field"><label>Keterangan</label><input type="text" id="produksi-multi-ket" placeholder="opsional"></div>
+      <button type="button" class="primary" id="btn-simpan-produksi-multi">Simpan Semua Baris</button>
+    </form>
+  </div>`;
+
+  return `
+  ${produksiMultiHtml}
+  <div class="card">
+    <h2>Catat Produksi Satu Premix (Detail per Varian)</h2>
+    <div class="sub">Pilih premix, lalu pilih resepnya (kalau sudah diatur di tab Kode) — sistem menampilkan varian &amp; rentang hasil acuannya, tinggal isi hasil aktual per varian. Sistem otomatis menghitung Standar Jadi, Selisih, dan berapa Premix yang <i>seharusnya</i> dipakai berdasarkan hasil aktual — dipakai untuk premix yang tidak dicampur ukuran (single kode barang saja).</div>
+    <form class="inline"><div class="field" style="min-width:260px;"><label>Premix</label><select id="produksi-item-select"><option value="">-- pilih premix --</option>${options}</select></div></form>
+    ${formBody}
+  </div>
+  ${kalkulatorHtml}
+  <div class="card">
+    <h2>Riwayat Produksi (${produksi.length})</h2>
+    <table><thead><tr><th>No</th><th>Premix</th><th>Premix Keluar</th><th>Rincian Varian</th><th>Jadi (Aktual)</th><th>Standar Jadi</th><th>Selisih</th><th>Premix Seharusnya</th><th>Ket</th><th>Tanggal</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="11" class="empty">Belum ada produksi</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+// Baca semua ukuran resep (1R/3R/5R dst) yang diisi jumlah pemakaiannya (>0) di form Produksi
+function getProduksiSelectedProfiles(){
+  const it = produksiSelectedItemId ? itemById(produksiSelectedItemId) : null;
+  if(!it) return [];
+  const resepList = it.resepList||[];
+  const result = [];
+  document.querySelectorAll('.produksi-resep-count-input').forEach(inp=>{
+    const count = parseFloat(inp.value)||0;
+    if(count>0){
+      const r = resepList.find(x=>x.id===inp.dataset.resepId);
+      if(r) result.push({resep:r, count});
+    }
+  });
+  return result;
+}
+// Gabungkan rentang acuan (min-max) varian roti sesuai kombinasi ukuran resep yang sedang diisi
+function updateProduksiAcuanGabungan(){
+  const profiles = getProduksiSelectedProfiles();
+  const it = produksiSelectedItemId ? itemById(produksiSelectedItemId) : null;
+  const satHasil = satuanHasilItem(it);
+  document.querySelectorAll('#produksi-varian-tbody tr[data-varian-row]').forEach(tr=>{
+    const nama = tr.dataset.varianRow;
+    let minSum=0, maxSum=0, found=false;
+    profiles.forEach(({resep,count})=>{
+      const v = (resep.varian||[]).find(x=>x.nama===nama);
+      if(v){ found=true; const vmax=(v.max!=null && v.max!=='') ? Number(v.max) : Number(v.min); minSum += Number(v.min)*count; maxSum += vmax*count; }
+    });
+    const acuanEl = tr.querySelector('[data-acuan-for]');
+    const inputEl = tr.querySelector('.produksi-varian-input');
+    if(found){
+      acuanEl.textContent = (minSum===maxSum ? minSum.toLocaleString('id-ID') : minSum.toLocaleString('id-ID')+'-'+maxSum.toLocaleString('id-ID'))+' '+satHasil;
+      inputEl.dataset.min = minSum; inputEl.dataset.max = maxSum;
+    } else {
+      acuanEl.textContent = '-';
+      inputEl.dataset.min=''; inputEl.dataset.max='';
+    }
+  });
+}
+function updateProduksiMultiTotal(){
+  const el = document.getElementById('produksi-multi-total');
+  if(!el) return;
+  const groups = {};
+  let grand = 0;
+  document.querySelectorAll('#produksi-multi-tbody tr').forEach(tr=>{
+    const namaEl = tr.querySelector('.pm-hasilnama');
+    const jumlahEl = tr.querySelector('.pm-hasiljumlah');
+    if(!namaEl || !jumlahEl) return;
+    const nama = (namaEl.value||'').trim();
+    const jumlah = parseFloat(jumlahEl.value)||0;
+    if(!nama || jumlah<=0) return;
+    groups[nama] = (groups[nama]||0)+jumlah;
+    grand += jumlah;
+  });
+  const keys = Object.keys(groups);
+  if(keys.length===0){ el.innerHTML=''; return; }
+  const rowsHtml = keys.map(k=>`<div class="stat"><div class="label">${k}</div><div class="value">${groups[k].toLocaleString('id-ID')} pcs</div></div>`).join('');
+  el.innerHTML = `<div class="grid">${rowsHtml}<div class="stat"><div class="label">Total Semua</div><div class="value">${grand.toLocaleString('id-ID')} pcs</div></div></div>`;
+}
+function hitungRingkasanProduksi(){
+  const box = document.getElementById('produksi-ringkasan');
+  if(!box) return;
+  let totalAktual = 0;
+  document.querySelectorAll('.produksi-varian-input').forEach(inp=>{ totalAktual += parseFloat(inp.value)||0; });
+  const it = produksiSelectedItemId ? itemById(produksiSelectedItemId) : null;
+  const satuan = it ? it.satuan : '';
+  const satHasil = satuanHasilItem(it);
+  const profiles = getProduksiSelectedProfiles();
+  const totalResep = profiles.reduce((s,{resep,count})=>s+resep.resepQty*count,0);
+  const totalStandar = profiles.reduce((s,{resep,count})=>s+standarProfilTotal(resep)*count,0);
+  const totalPremixKg = profiles.reduce((s,{resep,count})=> s+(resep.premixKg>0?resep.premixKg*count:0),0);
+  const semuaAdaKg = profiles.length>0 && profiles.every(({resep})=>resep.premixKg>0);
+  const standarJadi = totalStandar;
+  const selisih = totalAktual - standarJadi;
+  const premixSeharusnya = totalStandar>0 ? totalResep*(totalAktual/totalStandar) : null;
+  document.getElementById('rp-standar').textContent = standarJadi.toLocaleString('id-ID',{maximumFractionDigits:1})+' '+satHasil;
+  document.getElementById('rp-jadi').textContent = totalAktual.toLocaleString('id-ID')+' '+satHasil;
+  const selisihEl = document.getElementById('rp-selisih');
+  selisihEl.textContent = (selisih>0?'+':'')+selisih.toLocaleString('id-ID',{maximumFractionDigits:1})+' '+satHasil;
+  document.getElementById('rp-selisih-box').className = 'stat '+(selisih<0?'neg':(selisih>0?'pos':''));
+  document.getElementById('rp-premix-seharusnya').textContent = premixSeharusnya!=null ? premixSeharusnya.toLocaleString('id-ID',{maximumFractionDigits:2})+' resep(r)' : '-';
+  const rpDiambilEl = document.getElementById('rp-premix-diambil');
+  if(rpDiambilEl){
+    if(profiles.length===0){ rpDiambilEl.textContent = '-'; }
+    else if(semuaAdaKg){ rpDiambilEl.textContent = totalPremixKg.toLocaleString('id-ID',{maximumFractionDigits:3})+' '+satuan+` (${totalResep.toLocaleString('id-ID',{maximumFractionDigits:2})} r)`; }
+    else { rpDiambilEl.textContent = `${totalResep.toLocaleString('id-ID',{maximumFractionDigits:2})} resep (belum ada acuan kg lengkap)`; }
+  }
+  const noteEl = document.getElementById('produksi-belum-kg-note');
+  if(noteEl) noteEl.textContent = (profiles.length>0 && !semuaAdaKg) ? 'Sebagian ukuran resep yang dipilih belum diisi "Total Premix Dipakai" di tab Kode, jadi stok yang dikurangi untuk kombinasi ini masih memakai angka jumlah resep secara langsung. Isi dulu di tab Kode kalau mau stok premix terpotong otomatis sesuai berat sebenarnya.' : '';
+}
+
+// ============================================================
+// KALKULATOR ESTIMASI: berat premix (kg) -> perkiraan pcs & box
+// Dipakai anak produksi yang makai premix 1kg/3kg/5kg/custom,
+// beda dari catatan resep varian aktual di atas. Ini cuma
+// perkiraan cepat (tidak tersimpan), berdasarkan Acuan Konversi
+// yang diisi di tab Kode per premix.
+// ============================================================
+function kalkulatorAcuanHtml(it){
+  if(!it) return '';
+  const ak = it.acuanKonversi;
+  if(!ak || ak.pcsPerKgMin==null || ak.pcsPerKgMin===''){
+    return `<div class="card"><h2>Kalkulator Estimasi: Berat Premix → Pcs &amp; Box</h2>
+      <div class="note">Premix ini belum punya Acuan Konversi kg→pcs/box. Atur dulu di tab <b>Kode</b> (pilih premix ini di "Pilih Premix untuk Resep", lalu isi kartu "Acuan Konversi Premix → Pcs &amp; Box").</div>
+    </div>`;
+  }
+  return `
+  <div class="card">
+    <h2>Kalkulator Estimasi: Berat Premix → Pcs &amp; Box</h2>
+    <div class="sub">Bantu perkiraan hasil untuk anak produksi yang makai premix beda-beda berat (1 kg / 3 kg / 5 kg / custom). Ini hanya perkiraan — tidak tersimpan otomatis; hasil aktual tetap dicatat lewat form di atas.</div>
+    <div class="inline" style="margin-bottom:8px;">
+      <button type="button" class="primary" data-kg-preset="1">1 kg</button>
+      <button type="button" class="primary" data-kg-preset="3">3 kg</button>
+      <button type="button" class="primary" data-kg-preset="5">5 kg</button>
+    </div>
+    <form class="inline">
+      <div class="field"><label>Berat Premix Dipakai (kg)</label>
+        <input type="number" step="any" min="0" id="kalkulator-kg-input" value="1"
+          data-pcs-min="${ak.pcsPerKgMin}" data-pcs-max="${ak.pcsPerKgMax}"
+          data-isi-per-box="${ak.isiPerBox||0}" data-berkurang="${ak.berkurangBoxPercent||0}"
+          oninput="updateEstimasiAcuan();">
+      </div>
+      <div class="field"><label>&nbsp;</label>
+        <label style="display:flex;align-items:center;gap:6px;padding:8px 0;"><input type="checkbox" id="kalkulator-box-toggle" checked onchange="updateEstimasiAcuan();"> Dikemas Box</label>
+      </div>
+    </form>
+    <div class="grid" style="margin-top:10px;">
+      <div class="stat"><div class="label">Estimasi Pcs</div><div class="value" id="kalkulator-hasil-pcs">-</div></div>
+      <div class="stat" id="kalkulator-box-stat"><div class="label">Estimasi Box</div><div class="value" id="kalkulator-hasil-box">-</div></div>
+    </div>
+  </div>`;
+}
+function updateEstimasiAcuan(){
+  const kgInput = document.getElementById('kalkulator-kg-input');
+  if(!kgInput) return;
+  const kg = parseFloat(kgInput.value)||0;
+  const min = parseFloat(kgInput.dataset.pcsMin)||0;
+  const max = parseFloat(kgInput.dataset.pcsMax)||0;
+  const isiPerBox = parseFloat(kgInput.dataset.isiPerBox)||0;
+  const berkurang = parseFloat(kgInput.dataset.berkurang)||0;
+  const pcsMin = kg*min, pcsMax = kg*max;
+  const hasilPcsEl = document.getElementById('kalkulator-hasil-pcs');
+  if(hasilPcsEl) hasilPcsEl.textContent = pcsMin===pcsMax
+    ? Math.round(pcsMin).toLocaleString('id-ID')+' pcs'
+    : Math.round(pcsMin).toLocaleString('id-ID')+'-'+Math.round(pcsMax).toLocaleString('id-ID')+' pcs';
+  const boxToggle = document.getElementById('kalkulator-box-toggle');
+  const boxStat = document.getElementById('kalkulator-box-stat');
+  const hasilBoxEl = document.getElementById('kalkulator-hasil-box');
+  if(!boxStat || !hasilBoxEl) return;
+  if(boxToggle && boxToggle.checked && isiPerBox>0){
+    boxStat.style.display = '';
+    const pcsMinBox = pcsMin*(1-berkurang/100);
+    const pcsMaxBox = pcsMax*(1-berkurang/100);
+    const boxMin = Math.floor(pcsMinBox/isiPerBox);
+    const boxMax = Math.floor(pcsMaxBox/isiPerBox);
+    hasilBoxEl.textContent = boxMin===boxMax ? boxMin.toLocaleString('id-ID')+' box' : boxMin.toLocaleString('id-ID')+'-'+boxMax.toLocaleString('id-ID')+' box';
+  } else {
+    boxStat.style.display = 'none';
+  }
+}
+
+function viewPacking(){
+  const kardusItems = items.filter(i=>i.kategori==='kardus');
+  const varianNama = semuaVarianNama();
+  const kardusOptions = kardusItems.map(it=>`<option value="${it.id}">${it.kode} - ${it.nama} (${it.satuan})</option>`).join('');
+  const cabangOptions = TUJUAN_PACKING.map(c=>`<option value="${c}">${c}</option>`).join('');
+
+  const varianRows = varianNama.map(nama=>{
+    const s = stokVarianGudang(nama);
+    return `<tr>
+      <td>${nama}</td>
+      <td>${s.dihasilkan.toLocaleString('id-ID')} pcs</td>
+      <td>${s.dikemas.toLocaleString('id-ID')} pcs</td>
+      <td class="${s.sisa<0?'sisa-low':'sisa-ok'}">${s.sisa.toLocaleString('id-ID')} pcs</td>
+      <td><input type="number" min="0" class="packing-jumlah" data-varian="${nama}" data-nama="${nama}" placeholder="0"></td>
+    </tr>`;
+  }).join('');
+
+  const rows = packing.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map((p,idx)=>{
+    const it = itemById(p.kardusItemId);
+    const rincian = (p.varian||[]).filter(v=>v.jumlah>0).map(v=>`${v.nama}: ${v.jumlah.toLocaleString('id-ID')} pcs`).join(', ');
+    const totalPcs = (p.varian||[]).reduce((s,v)=>s+v.jumlah,0);
+    const isEditing = editingRow && editingRow.dataset==='packing' && editingRow.id===p.id;
+    if(isEditing){
+      return `<tr data-edit-row="packing-${p.id}">
+        <td>${idx+1}</td>
+        <td><select class="edit-cabang">${TUJUAN_PACKING.map(c=>`<option ${c===p.cabang?'selected':''}>${c}</option>`).join('')}</select></td>
+        <td>${rincian || '-'}</td>
+        <td>${totalPcs.toLocaleString('id-ID')} pcs</td>
+        <td>${it? `<span class="kode-badge">${it.kode}</span> ${it.nama}` : '-'}</td>
+        <td><input type="number" step="any" min="0" class="edit-qty" value="${p.qtyKardus}" style="width:90px;"></td>
+        <td><input type="text" class="edit-ket" value="${p.ket||''}" style="width:110px;"></td>
+        <td><input type="date" class="edit-tanggal" value="${p.tanggal}" style="width:130px;"></td>
+        <td>
+          <button class="primary" data-save-edit-packing="${p.id}" style="padding:5px 10px;">Simpan</button>
+          <button class="danger" data-batal-edit>Batal</button>
+        </td>
+      </tr>`;
+    }
+    return `<tr>
+      <td>${idx+1}</td>
+      <td>${p.cabang==='Stock Toko' ? '<span class="tag bahan">Stock Toko</span>' : (p.cabang||'-')}</td>
+      <td>${rincian || '-'}</td>
+      <td>${totalPcs.toLocaleString('id-ID')} pcs</td>
+      <td>${it? `<span class="kode-badge">${it.kode}</span> ${it.nama}` : '-'}</td>
+      <td>${p.qtyKardus.toLocaleString('id-ID')} ${it?it.satuan:''}</td>
+      <td>${p.ket||'-'}</td>
+      <td>${p.tanggal}</td>
+      <td>
+        <button class="danger" style="color:var(--blue)" data-edit-packing="${p.id}">Edit</button>
+        <button class="danger" data-del-packing="${p.id}">Hapus</button>
+      </td>
+    </tr>${renderRiwayatEditBoxRow(riwayatEditUntuk('packing', p.id))}`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <h2>Catat Packing (Roti → Kardus, per Cabang / Stock Toko)</h2>
+    <div class="sub">Isi berapa pcs tiap varian roti yang dikemas, lalu pilih tujuannya: kirim ke salah satu cabang (Tuban, Merakurak, Jatirogo, Palang) atau simpan sebagai Stock Toko. Stok "Sisa Belum Dikemas" dihitung dari total hasil Produksi dikurangi yang sudah pernah dikemas (semua tujuan).</div>
+    ${varianNama.length===0 ? '<div class="empty">Belum ada varian roti — catat dulu di tab Produksi</div>' : `
+    <table><thead><tr><th>Varian Roti</th><th>Total Dihasilkan</th><th>Sudah Dikemas</th><th>Sisa Belum Dikemas</th><th>Dikemas Sekarang</th></tr></thead>
+    <tbody>${varianRows}</tbody></table>
+    ${kardusItems.length===0 ? '<div class="empty" style="margin-top:10px;">Tambahkan barang Kardus dulu di tab Kode untuk melanjutkan</div>' : `
+    <form id="form-packing" style="margin-top:12px;">
+      <div class="inline">
+        <div class="field"><label>Tanggal</label><input type="date" id="packing-tanggal" value="${today()}" required></div>
+        <div class="field"><label>Tujuan (Cabang / Stock Toko)</label><select id="packing-cabang" required>${cabangOptions}</select></div>
+        <div class="field"><label>Kardus Dipakai</label><select id="packing-kardus" required>${kardusOptions}</select></div>
+        <div class="field"><label>Jumlah Kardus</label><input type="number" id="packing-qtykardus" step="any" min="0" required></div>
+        <div class="field"><label>Keterangan</label><input type="text" id="packing-ket" placeholder="opsional"></div>
+        <button class="primary" type="submit">Simpan Packing</button>
+      </div>
+    </form>`}
+    `}
+  </div>
+  <div class="card">
+    <h2>Riwayat Packing (${packing.length})</h2>
+    <table><thead><tr><th>No</th><th>Tujuan</th><th>Rincian Varian</th><th>Total Pcs</th><th>Kardus</th><th>Jumlah Kardus</th><th>Ket</th><th>Tanggal</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="9" class="empty">Belum ada packing</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+
+function viewRetur(){
+  const premixItems = items.filter(i=>i.kategori==='premix');
+  const varianNama = semuaVarianNama();
+  const premixOptions = premixItems.map(it=>`<option value="${it.id}">${it.kode} - ${it.nama} (${it.satuan})</option>`).join('');
+  const varianOptions = varianNama.map(v=>`<option value="${v}">${v}</option>`).join('');
+  const cabangOptions = TUJUAN_PACKING.map(c=>`<option value="${c}">${c}</option>`).join('');
+
+  const rows = retur.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map((r,idx)=>{
+    if(r.jenis==='premix'){
+      const it = itemById(r.itemId);
+      return `<tr>
+        <td>${idx+1}</td>
+        <td>${r.tanggal}</td>
+        <td><span class="tag premix">Premix</span></td>
+        <td>${it? `${it.kode} - ${it.nama}` : '-'}</td>
+        <td>${(r.qty||0).toLocaleString('id-ID')} ${it?it.satuan:''}</td>
+        <td>${rupiah(r.nilai)}</td>
+        <td>${r.alasan||'-'}</td>
+        <td><button class="danger" data-del-retur="${r.id}">Hapus</button></td>
+      </tr>`;
+    }
+    return `<tr>
+      <td>${idx+1}</td>
+      <td>${r.tanggal}</td>
+      <td><span class="tag kardus">Roti Jadi</span></td>
+      <td>${r.varianNama} — ${r.cabang}</td>
+      <td>${(r.jumlah||0).toLocaleString('id-ID')} pcs</td>
+      <td>${rupiah(r.nilai)}</td>
+      <td>${r.alasan||'-'}</td>
+      <td><button class="danger" data-del-retur="${r.id}">Hapus</button></td>
+    </tr>`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <h2>Catat Retur</h2>
+    <div class="sub">Retur Premix (kembali ke supplier) mengurangi stok premix otomatis. Retur Roti Jadi (kembali dari cabang) tercatat sebagai kerugian dan mengurangi stok efektif di cabang tsb.</div>
+    <form class="inline" style="margin-bottom:10px;">
+      <div class="field"><label>Jenis Retur</label>
+        <select id="retur-jenis-select">
+          <option value="premix" ${returJenis==='premix'?'selected':''}>Premix (ke Supplier)</option>
+          <option value="roti" ${returJenis==='roti'?'selected':''}>Roti Jadi (dari Cabang)</option>
+        </select>
+      </div>
+    </form>
+    ${returJenis==='premix' ? `
+    ${premixItems.length===0 ? '<div class="empty">Tambahkan barang Premix dulu di tab Kode</div>' : `
+    <form class="inline" id="form-retur-premix">
+      <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+      <div class="field"><label>Premix</label><select name="itemId" required>${premixOptions}</select></div>
+      <div class="field"><label>Jumlah</label><input name="qty" type="number" step="any" min="0" required></div>
+      <div class="field"><label>Alasan</label><input name="alasan" placeholder="cth: premix rusak/kadaluarsa"></div>
+      <button class="primary" type="submit">Simpan Retur Premix</button>
+    </form>`}` : `
+    ${varianNama.length===0 ? '<div class="empty">Belum ada varian roti — catat dulu di tab Produksi</div>' : `
+    <form class="inline" id="form-retur-roti">
+      <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+      <div class="field"><label>Varian Roti</label><select name="varianNama" required>${varianOptions}</select></div>
+      <div class="field"><label>Cabang / Toko Asal</label><select name="cabang" required>${cabangOptions}</select></div>
+      <div class="field"><label>Jumlah (pcs)</label><input name="jumlah" type="number" min="0" required></div>
+      <div class="field"><label>Nilai Kerugian (Rp)</label><input name="nilai" type="number" min="0" placeholder="opsional"></div>
+      <div class="field"><label>Alasan</label><input name="alasan" placeholder="cth: tidak laku/kadaluarsa"></div>
+      <button class="primary" type="submit">Simpan Retur Roti</button>
+    </form>`}`}
+  </div>
+  <div class="card">
+    <h2>Riwayat Retur (${retur.length})</h2>
+    <table><thead><tr><th>No</th><th>Tanggal</th><th>Jenis</th><th>Barang / Varian</th><th>Jumlah</th><th>Nilai</th><th>Alasan</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="8" class="empty">Belum ada retur</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+
+function viewPenjualan(){
+  const rows = penjualan.slice().sort((a,b)=>b.tanggal.localeCompare(a.tanggal)).map((p,idx)=>`
+    <tr><td>${idx+1}</td><td>${p.tanggal}</td><td>${rupiah(p.omzet)}</td><td>${p.ket||'-'}</td><td><button class="danger" data-del-jual="${p.id}">Hapus</button></td></tr>`).join('');
+  return `
+  <div class="card">
+    <h2>Catat Omzet Penjualan Roti</h2>
+    <div class="sub">Dipakai untuk menghitung laba rugi</div>
+    <form class="inline" id="form-jual">
+      <div class="field"><label>Tanggal</label><input name="tanggal" type="date" value="${today()}" required></div>
+      <div class="field"><label>Omzet (Rp)</label><input name="omzet" type="number" min="0" required></div>
+      <div class="field"><label>Keterangan</label><input name="ket" placeholder="opsional"></div>
+      <button class="primary" type="submit">Simpan</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Riwayat Penjualan (${penjualan.length})</h2>
+    <table><thead><tr><th>No</th><th>Tanggal</th><th>Omzet</th><th>Ket</th><th></th></tr></thead>
+    <tbody>${rows || '<tr><td colspan="5" class="empty">Belum ada data penjualan</td></tr>'}</tbody></table>
+  </div>
+  `;
+}
+
+function viewLaporan(){
+  return `
+  <div class="card">
+    <h2>Laporan Periode</h2>
+    <div class="sub">Pilih rentang tanggal untuk total order, uang keluar, retur, dan laba rugi</div>
+    <form class="inline" id="form-laporan">
+      <div class="field"><label>Dari Tanggal</label><input name="dari" type="date" id="lap-dari"></div>
+      <div class="field"><label>Sampai Tanggal</label><input name="sampai" type="date" id="lap-sampai"></div>
+      <button class="primary" type="submit">Tampilkan</button>
+    </form>
+  </div>
+  <div id="lap-hasil"></div>
+  `;
+}
+
+function hitungLaporan(dari, sampai){
+  const inRange = (tgl)=> (!dari||tgl>=dari) && (!sampai||tgl<=sampai);
+  const trxR = trx.filter(t=>inRange(t.tanggal));
+  const penjR = penjualan.filter(p=>inRange(p.tanggal));
+  const produksiR = produksi.filter(p=>inRange(p.tanggal));
+  const packingR = packing.filter(p=>inRange(p.tanggal));
+
+  const perKategori = {};
+  Object.keys(KATEGORI).forEach(k=> perKategori[k]={qtyMasuk:0,nilaiMasuk:0,qtyKeluar:0,nilaiKeluar:0});
+  trxR.forEach(t=>{
+    const it=itemById(t.itemId); if(!it) return;
+    const nilai = it.harga*t.qty;
+    if(t.tipe==='masuk'){ perKategori[it.kategori].qtyMasuk+=t.qty; perKategori[it.kategori].nilaiMasuk+=nilai; }
+    else { perKategori[it.kategori].qtyKeluar+=t.qty; perKategori[it.kategori].nilaiKeluar+=nilai; }
+  });
+
+  const totalMasukKotor = Object.values(perKategori).reduce((s,k)=>s+k.nilaiMasuk,0);
+  const nilaiReturPremix = returTotalNilai('premix', dari, sampai);
+  const nilaiReturRoti = returTotalNilai('roti', dari, sampai);
+  const jumlahReturRotiPcs = returTotalJumlahRoti(dari, sampai);
+  const totalUangKeluar = totalMasukKotor - nilaiReturPremix;
+  const totalOmzet = penjR.reduce((s,p)=>s+p.omzet,0);
+  const labaRugi = totalOmzet - totalUangKeluar - nilaiReturRoti;
+  const totalHasilProduksi = produksiR.reduce((s,p)=>s+(p.totalHasil||0),0);
+  const totalHasilPacking = packingR.reduce((s,p)=>s+(p.varian||[]).reduce((ss,v)=>ss+v.jumlah,0),0);
+
+  const rows = Object.keys(KATEGORI).map(k=>{
+    const d = perKategori[k];
+    const it0 = items.filter(i=>i.kategori===k);
+    const satuan = it0[0]? it0[0].satuan : '';
+    return `<tr><td><span class="tag ${k}">${KATEGORI[k].label}</span></td><td>${d.qtyMasuk.toLocaleString('id-ID')} ${satuan}</td><td>${rupiah(d.nilaiMasuk)}</td><td>${d.qtyKeluar.toLocaleString('id-ID')} ${satuan}</td><td>${rupiah(d.nilaiKeluar)}</td></tr>`;
+  }).join('');
+
+  const perSupplier = {};
+  SUPPLIERS.forEach(s=> perSupplier[s]={premix:0,bahan:0,kardus:0,total:0});
+  trxR.filter(t=>t.tipe==='masuk' && t.supplier).forEach(t=>{
+    const it = itemById(t.itemId); if(!it) return;
+    const nilai = it.harga*t.qty;
+    if(!perSupplier[t.supplier]) perSupplier[t.supplier] = {premix:0,bahan:0,kardus:0,total:0};
+    perSupplier[t.supplier][it.kategori] += nilai;
+    perSupplier[t.supplier].total += nilai;
+  });
+  const supplierRows = Object.keys(perSupplier).map(s=>{
+    const d = perSupplier[s];
+    return `<tr><td>${s}</td><td>${rupiah(d.premix)}</td><td>${rupiah(d.bahan)}</td><td>${rupiah(d.kardus)}</td><td><b>${rupiah(d.total)}</b></td></tr>`;
+  }).join('');
+
+  // -- Produksi vs Standar per Premix (periode) --
+  const perPremixProduksi = {};
+  produksiR.forEach(p=>{
+    const it = itemById(p.premixItemId); if(!it) return;
+    if(!perPremixProduksi[it.id]) perPremixProduksi[it.id] = {nama:it.nama, count:0, qtyPremix:0, totalHasil:0, standarJadi:0, adaStandar:false};
+    const d = perPremixProduksi[it.id];
+    d.count++;
+    d.qtyPremix += p.qtyPremix||0;
+    d.totalHasil += p.totalHasil||0;
+    if(p.standarJadi!=null){ d.standarJadi += p.standarJadi; d.adaStandar = true; }
+  });
+  const produksiStandarRows = Object.values(perPremixProduksi).map(d=>{
+    const selisih = d.adaStandar ? d.totalHasil-d.standarJadi : null;
+    const efisiensi = d.adaStandar && d.standarJadi>0 ? (d.totalHasil/d.standarJadi*100) : null;
+    return `<tr><td>${d.nama}</td><td>${d.count}x</td><td>${d.totalHasil.toLocaleString('id-ID')} pcs</td>
+      <td>${d.adaStandar? d.standarJadi.toLocaleString('id-ID',{maximumFractionDigits:1})+' pcs':'-'}</td>
+      <td>${selisih!=null? `<span class="${selisih<0?'sisa-low':'sisa-ok'}">${selisih>0?'+':''}${selisih.toLocaleString('id-ID',{maximumFractionDigits:1})} pcs</span>`:'-'}</td>
+      <td>${efisiensi!=null? efisiensi.toLocaleString('id-ID',{maximumFractionDigits:1})+'%':'-'}</td></tr>`;
+  }).join('');
+
+  // -- Perkiraan Stok Habis (Reorder) — berdasarkan rata pemakaian 30 hari terakhir, tidak terikat periode laporan --
+  const cutoff = new Date(); cutoff.setDate(cutoff.getDate()-30);
+  const cutoffStr = cutoff.toISOString().slice(0,10);
+  const reorderData = items.map(it=>{
+    const pakai30 = trx.filter(t=>t.itemId===it.id && t.tipe==='keluar' && t.tanggal>=cutoffStr).reduce((s,t)=>s+t.qty,0);
+    const rataHarian = pakai30/30;
+    const sisa = stokItem(it.id).sisa;
+    const estimasiHari = rataHarian>0 ? sisa/rataHarian : null;
+    return {it, rataHarian, sisa, estimasiHari};
+  }).filter(d=>d.rataHarian>0).sort((a,b)=>(a.estimasiHari??999999)-(b.estimasiHari??999999));
+  const reorderRows = reorderData.map(d=>`<tr>
+    <td>${d.it.nama}</td>
+    <td class="${d.sisa<0?'sisa-low':''}">${d.sisa.toLocaleString('id-ID')} ${d.it.satuan}</td>
+    <td>${d.rataHarian.toLocaleString('id-ID',{maximumFractionDigits:2})} ${d.it.satuan}/hari</td>
+    <td class="${d.estimasiHari!=null && d.estimasiHari<7 ? 'sisa-low':'sisa-ok'}">${d.estimasiHari!=null? Math.round(d.estimasiHari).toLocaleString('id-ID')+' hari':'-'}</td>
+  </tr>`).join('');
+
+  // -- Produk Roti Terlaris (berdasarkan jumlah dipacking/dikirim ke cabang & toko, periode ini) --
+  const terlarisMap = {};
+  packingR.forEach(p=>{
+    (p.varian||[]).forEach(v=>{
+      if(v.jumlah>0) terlarisMap[v.nama] = (terlarisMap[v.nama]||0)+v.jumlah;
+    });
+  });
+  const terlarisRows = Object.entries(terlarisMap).sort((a,b)=>b[1]-a[1]).slice(0,15).map(([nama,jumlah],i)=>
+    `<tr><td>${i+1}</td><td>${nama}</td><td>${jumlah.toLocaleString('id-ID')} pcs</td></tr>`).join('');
+
+  // -- Premix Paling Sering Dipakai (berdasarkan jumlah kali produksi & total premix keluar, periode ini) --
+  const premixUsageMap = {};
+  produksiR.forEach(p=>{
+    const it = itemById(p.premixItemId); if(!it) return;
+    if(!premixUsageMap[it.id]) premixUsageMap[it.id] = {nama:it.nama, satuan:it.satuan, count:0, totalKeluar:0};
+    premixUsageMap[it.id].count++;
+    premixUsageMap[it.id].totalKeluar += (p.premixDiambil!=null ? p.premixDiambil : (p.qtyPremix||0));
+  });
+  const premixTerlarisRows = Object.values(premixUsageMap).sort((a,b)=>b.count-a.count).slice(0,15).map((d,i)=>
+    `<tr><td>${i+1}</td><td>${d.nama}</td><td>${d.count}x produksi</td><td>${d.totalKeluar.toLocaleString('id-ID',{maximumFractionDigits:2})} ${d.satuan}</td></tr>`).join('');
+
+  document.getElementById('lap-hasil').innerHTML = `
+  <div class="card">
+    <h2>Ringkasan Periode</h2>
+    <div class="grid">
+      <div class="stat"><div class="label">Total Uang Keluar (Neto setelah Retur Premix)</div><div class="value">${rupiah(totalUangKeluar)}</div></div>
+      <div class="stat"><div class="label">Total Omzet Penjualan</div><div class="value">${rupiah(totalOmzet)}</div></div>
+      <div class="stat ${labaRugi>=0?'pos':'neg'}"><div class="label">${labaRugi>=0?'Laba':'Rugi'}</div><div class="value">${rupiah(Math.abs(labaRugi))}</div></div>
+      <div class="stat"><div class="label">Total Hasil Produksi</div><div class="value">${totalHasilProduksi.toLocaleString('id-ID')} pcs</div></div>
+      <div class="stat"><div class="label">Total Hasil Packing</div><div class="value">${totalHasilPacking.toLocaleString('id-ID')} pcs</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Ringkasan Retur (Periode)</h2>
+    <div class="grid">
+      <div class="stat"><div class="label">Nilai Retur Premix (refund dari supplier)</div><div class="value">${rupiah(nilaiReturPremix)}</div></div>
+      <div class="stat"><div class="label">Jumlah Retur Roti</div><div class="value">${jumlahReturRotiPcs.toLocaleString('id-ID')} pcs</div></div>
+      <div class="stat neg"><div class="label">Nilai Kerugian Retur Roti</div><div class="value">${rupiah(nilaiReturRoti)}</div></div>
+    </div>
+  </div>
+  <div class="card">
+    <h2>Detail per Kategori</h2>
+    <table><thead><tr><th>Kategori</th><th>Qty Masuk (Order)</th><th>Nilai Order</th><th>Qty Keluar (Pakai)</th><th>Nilai Keluar</th></tr></thead>
+    <tbody>${rows}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Order per CV / Supplier</h2>
+    <div class="sub">Total pembelian ke tiap CV pada periode ini</div>
+    <table><thead><tr><th>CV</th><th>Premix</th><th>Bahan Baku</th><th>Kardus</th><th>Total</th></tr></thead>
+    <tbody>${supplierRows}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Produksi vs Standar per Premix (Periode)</h2>
+    <div class="sub">Total hasil aktual dibanding standar acuan resep — untuk melihat premix mana yang sering hasilnya di bawah/atas standar</div>
+    <table><thead><tr><th>Premix</th><th>Jumlah Produksi</th><th>Total Hasil Aktual</th><th>Total Standar</th><th>Selisih</th><th>Efisiensi</th></tr></thead>
+    <tbody>${produksiStandarRows || '<tr><td colspan="6" class="empty">Belum ada data produksi dengan resep di periode ini</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Perkiraan Stok Habis (Reorder)</h2>
+    <div class="sub">Berdasarkan rata-rata pemakaian 30 hari terakhir (tidak terikat filter periode di atas) — baris merah berarti diperkirakan habis dalam kurang dari 7 hari, segera order</div>
+    <table><thead><tr><th>Barang</th><th>Sisa Stok</th><th>Rata Pakai/Hari</th><th>Estimasi Habis</th></tr></thead>
+    <tbody>${reorderRows || '<tr><td colspan="4" class="empty">Belum cukup data pemakaian 30 hari terakhir</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Produk Roti Terlaris (Periode)</h2>
+    <div class="sub">Diurutkan dari jumlah yang paling banyak dipacking/dikirim ke cabang &amp; Stock Toko pada periode ini</div>
+    <table><thead><tr><th>#</th><th>Varian Roti</th><th>Total Dikirim</th></tr></thead>
+    <tbody>${terlarisRows || '<tr><td colspan="3" class="empty">Belum ada data packing di periode ini</td></tr>'}</tbody></table>
+  </div>
+  <div class="card">
+    <h2>Premix Paling Sering Dipakai (Periode)</h2>
+    <div class="sub">Diurutkan dari yang paling sering dipakai produksi — berguna untuk prioritas restock</div>
+    <table><thead><tr><th>#</th><th>Premix</th><th>Frekuensi</th><th>Total Keluar</th></tr></thead>
+    <tbody>${premixTerlarisRows || '<tr><td colspan="4" class="empty">Belum ada data produksi di periode ini</td></tr>'}</tbody></table>
+  </div>`;
+}
+
+function teksLaporanSore(){
+  const tgl = new Date().toLocaleDateString('id-ID', {weekday:'long', year:'numeric', month:'long', day:'numeric'});
+  let teks = `*LAPORAN SISA STOK GUDANG*\n${tgl}\n\n`;
+  let grandTotal = 0;
+  Object.keys(KATEGORI).forEach(k=>{
+    const list = items.filter(i=>i.kategori===k);
+    if(list.length===0) return;
+    teks += `*${KATEGORI[k].label.toUpperCase()}*\n`;
+    let subTotal = 0;
+    list.forEach(it=>{
+      const s = stokItem(it.id);
+      const nilai = s.sisa*it.harga;
+      subTotal += nilai;
+      teks += `- ${it.nama}: ${s.sisa.toLocaleString('id-ID')} ${it.satuan} (${rupiah(nilai)})\n`;
+    });
+    teks += `Subtotal ${KATEGORI[k].label}: ${rupiah(subTotal)}\n\n`;
+    grandTotal += subTotal;
+  });
+  teks += `*TOTAL NILAI SEMUA SISA STOK: ${rupiah(grandTotal)}*`;
+  return teks;
+}
+
+function viewLaporanSore(){
+  const teks = teksLaporanSore();
+  let grandTotal = 0;
+  const kategoriCards = Object.keys(KATEGORI).map(k=>{
+    const list = items.filter(i=>i.kategori===k);
+    let subTotal = 0;
+    const rows = list.map((it,idx)=>{
+      const s = stokItem(it.id);
+      const nilai = s.sisa*it.harga;
+      subTotal += nilai;
+      return `<tr><td>${idx+1}</td><td><span class="kode-badge">${it.kode}</span></td><td>${it.nama}</td><td class="${s.sisa<0?'sisa-low':'sisa-ok'}">${s.sisa.toLocaleString('id-ID')} ${it.satuan}</td><td>${rupiah(nilai)}</td></tr>`;
+    }).join('');
+    grandTotal += subTotal;
+    return `<div class="card">
+      <h2><span class="tag ${k}">${KATEGORI[k].label}</span></h2>
+      <table><thead><tr><th>No</th><th>Kode</th><th>Nama</th><th>Sisa</th><th>Nilai</th></tr></thead>
+      <tbody>${rows || '<tr><td colspan="5" class="empty">Belum ada barang</td></tr>'}</tbody></table>
+      <div class="note">Subtotal ${KATEGORI[k].label}: <b>${rupiah(subTotal)}</b></div>
+    </div>`;
+  }).join('');
+
+  return `
+  <div class="card">
+    <h2>Laporan Sisa Stok Sore Ini</h2>
+    <div class="sub">Dikirim setiap sore oleh admin gudang: rekap sisa Premix, Bahan Baku &amp; Kardus beserta total uangnya. Klik tombol di bawah untuk menyalin teks siap kirim ke WhatsApp.</div>
+    <div class="grid">
+      <div class="stat"><div class="label">Total Nilai Semua Sisa Stok</div><div class="value">${rupiah(grandTotal)}</div></div>
+    </div>
+    <div style="margin-top:10px;"><button class="primary" id="btn-copy-laporan-sore">📋 Salin Teks untuk WhatsApp</button> <span id="copy-status" class="note"></span></div>
+  </div>
+  ${kategoriCards}
+  `;
+}
+
+function attachHandlers(){
+  const fi = document.getElementById('form-item');
+  if(fi){
+    fi.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(fi);
+      if(editingItemId){
+        const it = itemById(editingItemId);
+        if(it){
+          const before = {...it};
+          it.nama = fd.get('nama').trim();
+          it.satuan = fd.get('satuan').trim();
+          it.harga = parseFloat(fd.get('harga'))||0;
+          if(it.kategori==='premix'){
+            it.jenisHitung = fd.get('jenisHitung') || it.jenisHitung || 'mix';
+            it.satuanHasil = fd.get('satuanHasil') || satuanHasilItem(it);
+          }
+          await save('items', items);
+          await catatEdit('items', it.id, `Kode Barang — ${it.kode}`, before, it);
+        }
+        editingItemId = null;
+        renderAll();
+        return;
+      }
+      const kategori = fd.get('kategori');
+      const novo = { id:uid(), kode: nextKode(kategori), kategori, nama: fd.get('nama').trim(),
+        satuan: fd.get('satuan').trim(), harga: parseFloat(fd.get('harga'))||0 };
+      if(kategori==='premix'){
+        novo.resepList = [];
+        novo.jenisHitung = fd.get('jenisHitung') || 'mix';
+        novo.satuanHasil = fd.get('satuanHasil') || 'pcs';
+      }
+      items.push(novo);
+      await save('items', items);
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-edit-item]').forEach(b=>{
+    b.onclick = ()=>{ editingItemId = b.dataset.editItem; renderAll(); };
+  });
+  const btnBatalEditItem = document.getElementById('btn-batal-edit-item');
+  if(btnBatalEditItem){ btnBatalEditItem.onclick = ()=>{ editingItemId = null; renderAll(); }; }
+  document.querySelectorAll('[data-goto-keluar]').forEach(b=>{
+    b.onclick = ()=>{ activeTab='keluar'; renderAll(); };
+  });
+  document.querySelectorAll('[data-del-item]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id=b.dataset.delItem;
+      items = items.filter(i=>i.id!==id);
+      trx = trx.filter(t=>t.itemId!==id);
+      await save('items', items); await save('trx', trx);
+      if(resepBuilderItemId===id){ resepBuilderItemId=null; tempResepVarian=[]; }
+      if(editingItemId===id) editingItemId=null;
+      renderAll();
+    };
+  });
+
+  // -- Kode: Acuan Konversi premix -> pcs & box --
+  const fak = document.getElementById('form-acuan-konversi');
+  if(fak){
+    fak.onsubmit = async (e)=>{
+      e.preventDefault();
+      const it = itemById(resepBuilderItemId); if(!it) return;
+      const fd = new FormData(fak);
+      it.acuanKonversi = {
+        pcsPerKgMin: parseFloat(fd.get('pcsPerKgMin'))||0,
+        pcsPerKgMax: parseFloat(fd.get('pcsPerKgMax'))||0,
+        isiPerBox: parseFloat(fd.get('isiPerBox'))||0,
+        berkurangBoxPercent: parseFloat(fd.get('berkurangBoxPercent'))||0
+      };
+      await save('items', items);
+      renderAll();
+    };
+  }
+
+  // -- Kode: builder resep --
+  const resepItemSelect = document.getElementById('resep-item-select');
+  if(resepItemSelect){
+    resepItemSelect.onchange = ()=>{
+      resepBuilderItemId = resepItemSelect.value || null;
+      resepBuilderQty=''; resepBuilderPremixKg=''; tempResepVarian=[];
+      renderAll();
+    };
+  }
+  const btnBatalResep = document.getElementById('btn-batal-resep');
+  if(btnBatalResep){ btnBatalResep.onclick = ()=>{ resepBuilderItemId=null; resepBuilderQty=''; resepBuilderPremixKg=''; tempResepVarian=[]; renderAll(); }; }
+
+  const formTempVarian = document.getElementById('form-temp-varian');
+  if(formTempVarian){
+    formTempVarian.onsubmit = (e)=>{
+      e.preventDefault();
+      const nama = document.getElementById('temp-varian-nama').value.trim();
+      const min = parseFloat(document.getElementById('temp-varian-min').value)||0;
+      const maxRaw = document.getElementById('temp-varian-max').value;
+      const max = maxRaw===''? min : parseFloat(maxRaw)||min;
+      if(!nama) return;
+      const qInp = document.getElementById('resep-qty-input');
+      const kgInp = document.getElementById('resep-premix-kg-input');
+      if(qInp) resepBuilderQty = qInp.value;
+      if(kgInp) resepBuilderPremixKg = kgInp.value;
+      tempResepVarian.push({nama, min, max});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-temp-varian]').forEach(b=>{
+    b.onclick = ()=>{
+      const qInp = document.getElementById('resep-qty-input');
+      const kgInp = document.getElementById('resep-premix-kg-input');
+      if(qInp) resepBuilderQty = qInp.value;
+      if(kgInp) resepBuilderPremixKg = kgInp.value;
+      tempResepVarian.splice(parseInt(b.dataset.delTempVarian),1);
+      renderAll();
+    };
+  });
+  const btnSimpanResep = document.getElementById('btn-simpan-resep');
+  if(btnSimpanResep){
+    btnSimpanResep.onclick = async ()=>{
+      const qInp = document.getElementById('resep-qty-input');
+      const kgInp = document.getElementById('resep-premix-kg-input');
+      const resepQty = parseFloat(qInp ? qInp.value : resepBuilderQty)||0;
+      const premixKg = parseFloat(kgInp ? kgInp.value : resepBuilderPremixKg)||0;
+      if(resepQty<=0){ alert('Isi dulu kolom "Jumlah Resep (r)" di atas (contoh: 1), baru klik Simpan Resep Ini.'); if(qInp) qInp.focus(); return; }
+      if(tempResepVarian.length===0){ alert('Tambahkan dulu minimal 1 baris varian roti (isi Nama Varian + Hasil Minimal, lalu klik "+ Tambah Baris Varian") sebelum Simpan Resep Ini.'); return; }
+      const it = itemById(resepBuilderItemId); if(!it) return;
+      if(!it.resepList) it.resepList=[];
+      it.resepList.push({ id:uid(), resepQty, premixKg, varian: tempResepVarian.map(v=>({id:uid(), ...v})) });
+      await save('items', items);
+      resepBuilderQty=''; resepBuilderPremixKg=''; tempResepVarian=[];
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-resep]').forEach(b=>{
+    b.onclick = async ()=>{
+      const it = itemById(b.dataset.item); if(!it) return;
+      it.resepList = (it.resepList||[]).filter(r=>r.id!==b.dataset.delResep);
+      await save('items', items);
+      renderAll();
+    };
+  });
+
+  // -- Kode: Setup Cepat banyak ukuran sekaligus (khusus Standar per R) --
+  function syncBulkResepFromDom(){
+    document.querySelectorAll('.bulk-resep-nama').forEach(el=>{ const i=parseInt(el.dataset.idx); if(bulkResepRows[i]) bulkResepRows[i].nama = el.value; });
+    document.querySelectorAll('.bulk-resep-standar').forEach(el=>{ const i=parseInt(el.dataset.idx); if(bulkResepRows[i]) bulkResepRows[i].standar = el.value; });
+    document.querySelectorAll('.bulk-resep-premixkg').forEach(el=>{ const i=parseInt(el.dataset.idx); if(bulkResepRows[i]) bulkResepRows[i].premixKg = el.value; });
+  }
+  document.querySelectorAll('.bulk-resep-nama, .bulk-resep-standar, .bulk-resep-premixkg').forEach(el=>{
+    el.onchange = syncBulkResepFromDom;
+  });
+  const btnTambahBarisBulkResep = document.getElementById('btn-tambah-baris-bulk-resep');
+  if(btnTambahBarisBulkResep){
+    btnTambahBarisBulkResep.onclick = ()=>{
+      syncBulkResepFromDom();
+      bulkResepRows.push({nama:'',standar:'',premixKg:''});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-bulk-resep-row]').forEach(b=>{
+    b.onclick = ()=>{
+      syncBulkResepFromDom();
+      bulkResepRows.splice(parseInt(b.dataset.delBulkResepRow),1);
+      if(bulkResepRows.length===0) bulkResepRows=[{nama:'',standar:'',premixKg:''}];
+      renderAll();
+    };
+  });
+  const btnSimpanBulkResep = document.getElementById('btn-simpan-bulk-resep');
+  if(btnSimpanBulkResep){
+    btnSimpanBulkResep.onclick = async ()=>{
+      syncBulkResepFromDom();
+      const it = itemById(resepBuilderItemId); if(!it) return;
+      const validRows = bulkResepRows.filter(r=>r.nama.trim() && parseFloat(r.standar)>0);
+      if(validRows.length===0){ alert('Isi minimal satu baris (Nama Ukuran/Varian & Standar Hasil)'); return; }
+      if(!it.resepList) it.resepList=[];
+      for(const r of validRows){
+        const standar = parseFloat(r.standar)||0;
+        const premixKg = parseFloat(r.premixKg)||0;
+        it.resepList.push({ id:uid(), resepQty:1, premixKg, varian:[{id:uid(), nama:r.nama.trim(), min:standar, max:standar}] });
+      }
+      await save('items', items);
+      bulkResepRows = [{nama:'',standar:'',premixKg:''}];
+      renderAll();
+    };
+  }
+
+  // -- Produksi: kalkulator estimasi kg -> pcs/box --
+  document.querySelectorAll('[data-kg-preset]').forEach(b=>{
+    b.onclick = ()=>{
+      const kgInput = document.getElementById('kalkulator-kg-input');
+      if(kgInput){ kgInput.value = b.dataset.kgPreset; updateEstimasiAcuan(); }
+    };
+  });
+  updateEstimasiAcuan();
+
+  const trxItemSelect = document.getElementById('trx-item-select');
+  if(trxItemSelect){
+    trxItemSelect.onchange = ()=>{ masukSelectedItemId = trxItemSelect.value||null; renderAll(); };
+  }
+
+  // -- Masuk: catat beberapa kode barang berbeda sekaligus --
+  function syncMasukMultiFromDom(){
+    document.querySelectorAll('.masuk-multi-item').forEach(el=>{ const i=parseInt(el.dataset.idx); if(masukMultiRows[i]) masukMultiRows[i].itemId = el.value; });
+    document.querySelectorAll('.masuk-multi-qty').forEach(el=>{ const i=parseInt(el.dataset.idx); if(masukMultiRows[i]) masukMultiRows[i].qty = el.value; });
+    document.querySelectorAll('.masuk-multi-ket').forEach(el=>{ const i=parseInt(el.dataset.idx); if(masukMultiRows[i]) masukMultiRows[i].ket = el.value; });
+  }
+  document.querySelectorAll('.masuk-multi-item, .masuk-multi-qty, .masuk-multi-ket').forEach(el=>{
+    el.onchange = syncMasukMultiFromDom;
+  });
+  const btnTambahBarisMasukMulti = document.getElementById('btn-tambah-baris-masuk-multi');
+  if(btnTambahBarisMasukMulti){
+    btnTambahBarisMasukMulti.onclick = ()=>{
+      syncMasukMultiFromDom();
+      if(masukMultiRows.length<4) masukMultiRows.push({itemId:'',qty:'',ket:''});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-masuk-multi-row]').forEach(b=>{
+    b.onclick = ()=>{
+      syncMasukMultiFromDom();
+      masukMultiRows.splice(parseInt(b.dataset.delMasukMultiRow),1);
+      renderAll();
+    };
+  });
+  const btnSimpanMasukMulti = document.getElementById('btn-simpan-masuk-multi');
+  if(btnSimpanMasukMulti){
+    btnSimpanMasukMulti.onclick = async ()=>{
+      syncMasukMultiFromDom();
+      const tanggal = document.getElementById('masuk-multi-tanggal').value || today();
+      const supplier = document.getElementById('masuk-multi-supplier').value || '';
+      const validRows = masukMultiRows.filter(r=>r.itemId && parseFloat(r.qty)>0);
+      if(validRows.length===0){ alert('Isi minimal satu baris (pilih barang & jumlah)'); return; }
+      for(const r of validRows){
+        await tambahTrx({ tanggal, itemId:r.itemId, tipe:'masuk', supplier, qty: parseFloat(r.qty)||0, ket: r.ket||'' });
+      }
+      masukMultiRows = [{itemId:'',qty:'',ket:''}];
+      renderAll();
+    };
+  }
+
+  const ft = document.getElementById('form-trx');
+  if(ft){
+    ft.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(ft);
+      let ket = fd.get('ket')||'';
+      if(ft.dataset.tipe==='masuk' && masukSelectedItemId){
+        const it = itemById(masukSelectedItemId);
+        const resepList = it ? (it.resepList||[]) : [];
+        const bagian = [];
+        document.querySelectorAll('.masuk-resep-count-input').forEach(inp=>{
+          const count = parseFloat(inp.value)||0;
+          if(count>0){ const r = resepList.find(x=>x.id===inp.dataset.resepId); if(r) bagian.push(`${r.resepQty}Rx${count}`); }
+        });
+        if(bagian.length>0) ket = 'Terima: '+bagian.join(' + ')+(ket?' — '+ket:'');
+      }
+      await tambahTrx({ tanggal: fd.get('tanggal'), itemId: fd.get('itemId'), tipe: ft.dataset.tipe,
+        supplier: fd.get('supplier')||'', qty: parseFloat(fd.get('qty'))||0, ket });
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-trx]').forEach(b=>{
+    b.onclick = async ()=>{ trx = trx.filter(t=>t.id!==b.dataset.delTrx); await save('trx', trx); renderAll(); };
+  });
+
+  // -- Filter Masuk/Keluar --
+  const ffTrx = document.getElementById('form-filter-trx');
+  if(ffTrx){
+    ffTrx.onsubmit = (e)=>{
+      e.preventDefault();
+      const fd = new FormData(ffTrx);
+      const tipe = ffTrx.dataset.tipe;
+      filterTrx[tipe] = { kategori: fd.get('kategori')||'', dari: fd.get('dari')||'', sampai: fd.get('sampai')||'' };
+      renderAll();
+    };
+  }
+  const btnResetFilterTrx = document.getElementById('btn-reset-filter-trx');
+  if(btnResetFilterTrx){
+    btnResetFilterTrx.onclick = ()=>{
+      const tipe = ffTrx.dataset.tipe;
+      filterTrx[tipe] = { kategori:'', dari:'', sampai:'' };
+      renderAll();
+    };
+  }
+
+  // -- Edit inline Trx (Masuk/Keluar) --
+  document.querySelectorAll('[data-edit-trx]').forEach(b=>{
+    b.onclick = ()=>{ editingRow = {dataset:'trx', id:b.dataset.editTrx}; renderAll(); };
+  });
+  document.querySelectorAll('[data-batal-edit]').forEach(b=>{
+    b.onclick = ()=>{ editingRow = null; renderAll(); };
+  });
+  document.querySelectorAll('[data-save-edit-trx]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = b.dataset.saveEditTrx;
+      const t = trx.find(x=>x.id===id); if(!t) return;
+      const tr = document.querySelector(`[data-edit-row="trx-${id}"]`);
+      const before = {...t};
+      const qty = parseFloat(tr.querySelector('.edit-qty').value)||0;
+      const ket = tr.querySelector('.edit-ket').value||'';
+      const tanggal = tr.querySelector('.edit-tanggal').value;
+      const supplierEl = tr.querySelector('.edit-supplier');
+      t.qty = qty; t.ket = ket; t.tanggal = tanggal;
+      if(supplierEl) t.supplier = supplierEl.value;
+      await save('trx', trx);
+      const it = itemById(t.itemId);
+      await catatEdit('trx', id, `${t.tipe==='masuk'?'Stok Masuk':'Stok Keluar'} — ${it?it.nama:''}`, before, t);
+      editingRow = null;
+      renderAll();
+    };
+  });
+
+  const fo = document.getElementById('form-opname');
+  if(fo){
+    const tglInp = document.getElementById('opname-tanggal');
+    const jenisSel = document.getElementById('opname-jenis');
+    jenisSel.value = jenisOtomatis(tglInp.value);
+    tglInp.onchange = ()=>{ jenisSel.value = jenisOtomatis(tglInp.value); };
+
+    fo.onsubmit = async (e)=>{
+      e.preventDefault();
+      const tanggal = tglInp.value;
+      const jenis = jenisSel.value;
+      const catatan = document.getElementById('opname-catatan').value;
+      const entries = [];
+      document.querySelectorAll('.opname-fisik').forEach(inp=>{
+        const itemId = inp.dataset.item;
+        const sistem = parseFloat(inp.dataset.sistem)||0;
+        const fisikRaw = inp.value;
+        const fisik = fisikRaw===''? sistem : parseFloat(fisikRaw);
+        entries.push({ itemId, stokSistem: sistem, stokFisik: fisik, selisih: fisik-sistem });
+      });
+      opname.push({ id:uid(), tanggal, jenis, catatan, entries, diterapkan:false });
+      await save('opname', opname);
+      renderAll();
+    };
+  }
+
+  document.querySelectorAll('[data-terapkan-opname]').forEach(b=>{
+    b.onclick = async ()=>{
+      const o = opname.find(x=>x.id===b.dataset.terapkanOpname);
+      if(!o) return;
+      for(const e of o.entries){
+        if(e.selisih===0) continue;
+        const it = itemById(e.itemId); if(!it) continue;
+        if(e.selisih>0){
+          await tambahTrx({ tanggal:o.tanggal, itemId:e.itemId, tipe:'masuk', qty:e.selisih, ket:'Penyesuaian Opname '+o.jenis });
+        } else {
+          await tambahTrx({ tanggal:o.tanggal, itemId:e.itemId, tipe:'keluar', qty:Math.abs(e.selisih), ket:'Penyesuaian Opname '+o.jenis });
+        }
+      }
+      o.diterapkan = true;
+      await save('opname', opname);
+      renderAll();
+    };
+  });
+
+  document.querySelectorAll('[data-del-opname]').forEach(b=>{
+    b.onclick = async ()=>{ opname = opname.filter(o=>o.id!==b.dataset.delOpname); await save('opname', opname); renderAll(); };
+  });
+
+  // -- Produksi: banyak premix/ukuran sekaligus --
+  function syncProduksiMultiFromDom(){
+    document.querySelectorAll('.pm-item').forEach(el=>{ const i=parseInt(el.dataset.idx); if(produksiMultiRows[i]) produksiMultiRows[i].itemId = el.value; });
+    document.querySelectorAll('.pm-resep').forEach(el=>{ const i=parseInt(el.dataset.idx); if(produksiMultiRows[i]) produksiMultiRows[i].resepId = el.value; });
+    document.querySelectorAll('.pm-paket').forEach(el=>{ const i=parseInt(el.dataset.idx); if(produksiMultiRows[i]) produksiMultiRows[i].paket = el.value; });
+    document.querySelectorAll('.pm-hasilnama').forEach(el=>{ const i=parseInt(el.dataset.idx); if(produksiMultiRows[i]) produksiMultiRows[i].hasilNama = el.value; });
+    document.querySelectorAll('.pm-hasiljumlah').forEach(el=>{ const i=parseInt(el.dataset.idx); if(produksiMultiRows[i]) produksiMultiRows[i].hasilJumlah = el.value; });
+  }
+  document.querySelectorAll('.pm-item').forEach(el=>{
+    el.onchange = ()=>{
+      syncProduksiMultiFromDom();
+      const idx = parseInt(el.dataset.idx);
+      const it = itemById(el.value);
+      const resepList = it ? (it.resepList||[]) : [];
+      produksiMultiRows[idx].resepId = resepList.length===1 ? resepList[0].id : '';
+      if(!produksiMultiRows[idx].hasilNama && resepList.length===1 && resepList[0].varian && resepList[0].varian[0]){
+        produksiMultiRows[idx].hasilNama = resepList[0].varian.map(v=>v.nama).join(', ');
+      }
+      if(!produksiMultiRows[idx].paket) produksiMultiRows[idx].paket = 1;
+      renderAll();
+    };
+  });
+  document.querySelectorAll('.pm-resep').forEach(el=>{
+    el.onchange = ()=>{
+      syncProduksiMultiFromDom();
+      const idx = parseInt(el.dataset.idx);
+      const it = itemById(produksiMultiRows[idx].itemId);
+      const resep = it ? (it.resepList||[]).find(r=>r.id===el.value) : null;
+      if(resep && !produksiMultiRows[idx].hasilNama){
+        produksiMultiRows[idx].hasilNama = (resep.varian||[]).map(v=>v.nama).join(', ');
+      }
+      renderAll();
+    };
+  });
+  document.querySelectorAll('.pm-paket, .pm-hasilnama, .pm-hasiljumlah').forEach(el=>{
+    el.oninput = ()=>{ syncProduksiMultiFromDom(); updateProduksiMultiTotal(); };
+  });
+  updateProduksiMultiTotal();
+  const btnTambahBarisProduksiMulti = document.getElementById('btn-tambah-baris-produksi-multi');
+  if(btnTambahBarisProduksiMulti){
+    btnTambahBarisProduksiMulti.onclick = ()=>{
+      syncProduksiMultiFromDom();
+      if(produksiMultiRows.length<4) produksiMultiRows.push({itemId:'',resepId:'',paket:1,hasilNama:'',hasilJumlah:''});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-produksi-multi-row]').forEach(b=>{
+    b.onclick = ()=>{
+      syncProduksiMultiFromDom();
+      produksiMultiRows.splice(parseInt(b.dataset.delProduksiMultiRow),1);
+      renderAll();
+    };
+  });
+  const btnSimpanProduksiMulti = document.getElementById('btn-simpan-produksi-multi');
+  if(btnSimpanProduksiMulti){
+    btnSimpanProduksiMulti.onclick = async ()=>{
+      syncProduksiMultiFromDom();
+      const tanggal = document.getElementById('produksi-multi-tanggal').value || today();
+      const ket = document.getElementById('produksi-multi-ket').value || '';
+      const validRows = produksiMultiRows.filter(r=>r.itemId && parseFloat(r.hasilJumlah)>0);
+      if(validRows.length===0){ alert('Isi minimal satu baris (pilih premix & hasil aktual)'); return; }
+      for(const r of validRows){
+        const it = itemById(r.itemId);
+        const resep = it ? (it.resepList||[]).find(x=>x.id===r.resepId) : null;
+        const paket = parseFloat(r.paket)||1;
+        const hasilJumlah = parseFloat(r.hasilJumlah)||0;
+        const hasilNama = (r.hasilNama||it.nama).trim();
+        const qtyPremix = resep ? resep.resepQty*paket : paket;
+        const premixDiambil = (resep && resep.premixKg>0) ? resep.premixKg*paket : null;
+        const qtyKeluarStok = premixDiambil!=null ? premixDiambil : qtyPremix;
+        const standarJadi = resep ? standarProfilTotal(resep)*paket : null;
+        const premixSeharusnya = (standarJadi>0) ? qtyPremix*(hasilJumlah/standarJadi) : null;
+        produksi.push({id:uid(), tanggal, premixItemId:r.itemId, resepId: resep?resep.id:null,
+          resepRincian: resep ? [{resepQty:resep.resepQty, count:paket}] : null,
+          qtyPremix, premixDiambil, varianHasil:[{nama:hasilNama, jumlah:hasilJumlah}], totalHasil:hasilJumlah,
+          ket, standarJadi, premixSeharusnya});
+        await tambahTrx({tanggal, itemId:r.itemId, tipe:'keluar', qty:qtyKeluarStok, ket:'Produksi'+(resep?` (${resep.resepQty}Rx${paket})`:'')+(ket?': '+ket:'')});
+      }
+      await save('produksi', produksi);
+      produksiMultiRows = [{itemId:'',resepId:'',paket:1,hasilNama:'',hasilJumlah:''}];
+      renderAll();
+    };
+  }
+
+  // -- Produksi --
+  const produksiItemSelect = document.getElementById('produksi-item-select');
+  if(produksiItemSelect){
+    produksiItemSelect.onchange = ()=>{
+      produksiSelectedItemId = produksiItemSelect.value || null;
+      produksiSelectedResepId = null; produksiManualRows = [];
+      renderAll();
+    };
+  }
+  const fp = document.getElementById('form-produksi');
+  if(fp){
+    fp.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(fp);
+      const itForSubmit = produksiSelectedItemId ? itemById(produksiSelectedItemId) : null;
+      if(itForSubmit && (itForSubmit.jenisHitung||'mix')==='standarPerR'){
+        const varianHasilSPR = [];
+        let totalCek = 0, totalDiambil = 0, adaDiambil = false;
+        document.querySelectorAll('#produksi-varian-tbody tr[data-varian-row]').forEach(tr=>{
+          const inp = tr.querySelector('.produksi-varian-input');
+          const diambilInp = tr.querySelector('.produksi-varian-diambil-input');
+          const jumlah = parseFloat(inp.value)||0;
+          const standar = parseFloat(inp.dataset.standar)||0;
+          const diambilRaw = diambilInp ? diambilInp.value : '';
+          const diambil = diambilRaw===''? null : (parseFloat(diambilRaw)||0);
+          if(jumlah>0 || diambil!=null){
+            const cek = standar>0 ? jumlah/standar : 0;
+            if(jumlah>0) totalCek += cek;
+            if(diambil!=null){ totalDiambil += diambil; adaDiambil = true; }
+            varianHasilSPR.push({ nama: inp.dataset.nama, jumlah, standar, cek, diambil });
+          }
+        });
+        if(varianHasilSPR.length===0){ alert('Isi minimal satu hasil varian roti'); return; }
+        if(!adaDiambil){ alert('Isi dulu "Premix Diambil" untuk minimal satu rasa/ukuran sebelum simpan'); return; }
+        const totalHasilSPR = varianHasilSPR.reduce((s,v)=>s+v.jumlah,0);
+        const resepDiambilManual = totalDiambil;
+        const selisihResepManual = totalCek - resepDiambilManual;
+        const tanggalSPR = fd.get('tanggal');
+        const ketSPR = fd.get('ket')||'';
+        const labelBatch = fd.get('labelBatch')||'';
+        produksi.push({id:uid(), tanggal:tanggalSPR, premixItemId:produksiSelectedItemId, resepId:null, resepRincian:null,
+          qtyPremix:resepDiambilManual, premixDiambil:null, varianHasil:varianHasilSPR, totalHasil:totalHasilSPR,
+          ket:ketSPR, labelBatch, standarJadi:null, premixSeharusnya:totalCek, resepDiambilManual, selisihResepManual});
+        await save('produksi', produksi);
+        await tambahTrx({tanggal:tanggalSPR, itemId:produksiSelectedItemId, tipe:'keluar', qty:resepDiambilManual, ket:'Produksi'+(labelBatch?' ('+labelBatch+')':'')+(ketSPR?': '+ketSPR:'')});
+        produksiSelectedItemId=null; produksiSelectedResepId=null;
+        renderAll();
+        return;
+      }
+      const profiles = getProduksiSelectedProfiles();
+      if(profiles.length===0){ alert('Isi jumlah pemakaian untuk minimal satu ukuran resep (1R/3R/5R dst) dulu'); return; }
+      const varianHasil = [];
+      document.querySelectorAll('.produksi-varian-input').forEach(inp=>{
+        const jumlah = parseFloat(inp.value)||0;
+        if(jumlah>0) varianHasil.push({ nama: inp.dataset.nama, jumlah, min: parseFloat(inp.dataset.min)||0, max: parseFloat(inp.dataset.max)||0 });
+      });
+      if(varianHasil.length===0){ alert('Isi minimal satu hasil varian roti'); return; }
+      const totalHasil = varianHasil.reduce((s,v)=>s+v.jumlah,0);
+      const tanggal = fd.get('tanggal');
+      const ket = fd.get('ket')||'';
+      const totalResep = profiles.reduce((s,{resep,count})=>s+resep.resepQty*count,0);
+      const totalStandar = profiles.reduce((s,{resep,count})=>s+standarProfilTotal(resep)*count,0);
+      const totalPremixKg = profiles.reduce((s,{resep,count})=> s+(resep.premixKg>0?resep.premixKg*count:0),0);
+      const semuaAdaKg = profiles.every(({resep})=>resep.premixKg>0);
+      const standarJadi = totalStandar;
+      const premixSeharusnya = totalStandar>0 ? totalResep*(totalHasil/totalStandar) : null;
+      const premixDiambil = semuaAdaKg ? totalPremixKg : null;
+      const qtyKeluarStok = premixDiambil!=null ? premixDiambil : totalResep;
+      const resepRincian = profiles.map(({resep,count})=>({resepId:resep.id, resepQty:resep.resepQty, count}));
+      const rincianTxt = resepRincian.map(r=>`${r.resepQty}Rx${r.count}`).join(' + ');
+      produksi.push({id:uid(), tanggal, premixItemId:produksiSelectedItemId, resepId:null, resepRincian, qtyPremix:totalResep, premixDiambil, varianHasil, totalHasil, ket, standarJadi, premixSeharusnya});
+      await save('produksi', produksi);
+      await tambahTrx({tanggal, itemId:produksiSelectedItemId, tipe:'keluar', qty:qtyKeluarStok, ket:'Produksi ('+rincianTxt+')'+(ket?': '+ket:'')});
+      produksiSelectedItemId=null; produksiSelectedResepId=null;
+      renderAll();
+    };
+  }
+  const formManualVarian = document.getElementById('form-manual-varian');
+  if(formManualVarian){
+    formManualVarian.onsubmit = (e)=>{
+      e.preventDefault();
+      const nama = document.getElementById('manual-varian-nama').value.trim();
+      const jumlah = parseFloat(document.getElementById('manual-varian-jumlah').value)||0;
+      if(!nama || jumlah<=0) return;
+      produksiManualRows.push({nama, jumlah});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-manual-varian]').forEach(b=>{
+    b.onclick = ()=>{ produksiManualRows.splice(parseInt(b.dataset.delManualVarian),1); renderAll(); };
+  });
+  const fpm = document.getElementById('form-produksi-manual');
+  if(fpm){
+    fpm.onsubmit = async (e)=>{
+      e.preventDefault();
+      if(produksiManualRows.length===0) return;
+      const fd = new FormData(fpm);
+      const qtyPremix = parseFloat(fd.get('qtyPremix'))||0;
+      const totalHasil = produksiManualRows.reduce((s,v)=>s+v.jumlah,0);
+      const tanggal = fd.get('tanggal');
+      const ket = fd.get('ket')||'';
+      produksi.push({id:uid(), tanggal, premixItemId:produksiSelectedItemId, resepId:null, qtyPremix, varianHasil:[...produksiManualRows], totalHasil, ket});
+      await save('produksi', produksi);
+      await tambahTrx({tanggal, itemId:produksiSelectedItemId, tipe:'keluar', qty:qtyPremix, ket:'Produksi'+(ket?': '+ket:'')});
+      produksiSelectedItemId=null; produksiManualRows=[];
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-produksi]').forEach(b=>{
+    b.onclick = async ()=>{ produksi = produksi.filter(p=>p.id!==b.dataset.delProduksi); await save('produksi', produksi); renderAll(); };
+  });
+  document.querySelectorAll('[data-edit-produksi]').forEach(b=>{
+    b.onclick = ()=>{ editingRow = {dataset:'produksi', id:b.dataset.editProduksi}; renderAll(); };
+  });
+  document.querySelectorAll('[data-save-edit-produksi]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = b.dataset.saveEditProduksi;
+      const p = produksi.find(x=>x.id===id); if(!p) return;
+      const tr = document.querySelector(`[data-edit-row="produksi-${id}"]`);
+      const before = {...p};
+      p.qtyPremix = parseFloat(tr.querySelector('.edit-qty').value)||0;
+      p.ket = tr.querySelector('.edit-ket').value||'';
+      p.tanggal = tr.querySelector('.edit-tanggal').value;
+      // recalc premix diambil (kg) proporsional kalau resepnya punya acuan kg
+      const itForResep = itemById(p.premixItemId);
+      const resepForEdit = itForResep ? (itForResep.resepList||[]).find(r=>r.id===p.resepId) : null;
+      p.premixDiambil = (resepForEdit && resepForEdit.premixKg>0 && resepForEdit.resepQty>0) ? (p.qtyPremix/resepForEdit.resepQty)*resepForEdit.premixKg : null;
+      const qtyKeluarBaru = p.premixDiambil!=null ? p.premixDiambil : p.qtyPremix;
+      const qtyKeluarLama = before.premixDiambil!=null ? before.premixDiambil : before.qtyPremix;
+      // qty premix keluar diedit juga menyesuaikan transaksi keluar yang tercatat otomatis dari produksi ini
+      const trxTerkait = trx.find(t=>t.itemId===p.premixItemId && t.tipe==='keluar' && t.ket && t.ket.startsWith('Produksi') && Math.abs(t.qty-qtyKeluarLama)<0.0001 && t.tanggal===before.tanggal);
+      if(trxTerkait){ trxTerkait.qty = qtyKeluarBaru; trxTerkait.tanggal = p.tanggal; await save('trx', trx); }
+      await save('produksi', produksi);
+      const it = itemById(p.premixItemId);
+      await catatEdit('produksi', id, `Produksi — ${it?it.nama:''}`, before, p);
+      editingRow = null;
+      renderAll();
+    };
+  });
+
+  const fk = document.getElementById('form-packing');
+  if(fk){
+    fk.onsubmit = async (e)=>{
+      e.preventDefault();
+      const varian = [];
+      document.querySelectorAll('.packing-jumlah').forEach(inp=>{
+        const jumlah = parseFloat(inp.value)||0;
+        if(jumlah>0) varian.push({ nama: inp.dataset.nama, jumlah });
+      });
+      if(varian.length===0){ alert('Isi minimal satu varian roti yang dikemas'); return; }
+      const cabang = document.getElementById('packing-cabang').value;
+      const kardusItemId = document.getElementById('packing-kardus').value;
+      const qtyKardus = parseFloat(document.getElementById('packing-qtykardus').value)||0;
+      const ket = document.getElementById('packing-ket').value||'';
+      const tanggal = document.getElementById('packing-tanggal').value;
+      packing.push({id:uid(), tanggal, cabang, varian, kardusItemId, qtyKardus, ket});
+      await save('packing', packing);
+      await tambahTrx({tanggal, itemId:kardusItemId, tipe:'keluar', qty:qtyKardus, ket:'Packing ke '+cabang+(ket?': '+ket:'')});
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-packing]').forEach(b=>{
+    b.onclick = async ()=>{ packing = packing.filter(p=>p.id!==b.dataset.delPacking); await save('packing', packing); renderAll(); };
+  });
+  document.querySelectorAll('[data-edit-packing]').forEach(b=>{
+    b.onclick = ()=>{ editingRow = {dataset:'packing', id:b.dataset.editPacking}; renderAll(); };
+  });
+  document.querySelectorAll('[data-save-edit-packing]').forEach(b=>{
+    b.onclick = async ()=>{
+      const id = b.dataset.saveEditPacking;
+      const p = packing.find(x=>x.id===id); if(!p) return;
+      const tr = document.querySelector(`[data-edit-row="packing-${id}"]`);
+      const before = {...p};
+      p.cabang = tr.querySelector('.edit-cabang').value;
+      p.qtyKardus = parseFloat(tr.querySelector('.edit-qty').value)||0;
+      p.ket = tr.querySelector('.edit-ket').value||'';
+      p.tanggal = tr.querySelector('.edit-tanggal').value;
+      const trxTerkait = trx.find(t=>t.itemId===p.kardusItemId && t.tipe==='keluar' && t.ket && t.ket.startsWith('Packing ke') && Math.abs(t.qty-before.qtyKardus)<0.0001 && t.tanggal===before.tanggal);
+      if(trxTerkait){ trxTerkait.qty = p.qtyKardus; trxTerkait.tanggal = p.tanggal; trxTerkait.ket = 'Packing ke '+p.cabang+(p.ket?': '+p.ket:''); await save('trx', trx); }
+      await save('packing', packing);
+      await catatEdit('packing', id, `Packing — ${before.cabang}`, before, p);
+      editingRow = null;
+      renderAll();
+    };
+  });
+
+  // -- Retur --
+  const returJenisSelect = document.getElementById('retur-jenis-select');
+  if(returJenisSelect){
+    returJenisSelect.onchange = ()=>{ returJenis = returJenisSelect.value; renderAll(); };
+  }
+  const frp = document.getElementById('form-retur-premix');
+  if(frp){
+    frp.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(frp);
+      const itemId = fd.get('itemId');
+      const qty = parseFloat(fd.get('qty'))||0;
+      const it = itemById(itemId); if(!it || qty<=0) return;
+      const tanggal = fd.get('tanggal');
+      const alasan = fd.get('alasan')||'';
+      const nilai = qty*it.harga;
+      retur.push({id:uid(), tanggal, jenis:'premix', itemId, qty, nilai, alasan});
+      await save('retur', retur);
+      await tambahTrx({tanggal, itemId, tipe:'keluar', qty, ket:'Retur Premix ke Supplier'+(alasan?': '+alasan:'')});
+      renderAll();
+    };
+  }
+  const frr = document.getElementById('form-retur-roti');
+  if(frr){
+    frr.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(frr);
+      const varianNama = fd.get('varianNama');
+      const cabang = fd.get('cabang');
+      const jumlah = parseFloat(fd.get('jumlah'))||0;
+      if(!varianNama || !cabang || jumlah<=0) return;
+      const tanggal = fd.get('tanggal');
+      const nilai = parseFloat(fd.get('nilai'))||0;
+      const alasan = fd.get('alasan')||'';
+      retur.push({id:uid(), tanggal, jenis:'roti', varianNama, cabang, jumlah, nilai, alasan});
+      await save('retur', retur);
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-retur]').forEach(b=>{
+    b.onclick = async ()=>{ retur = retur.filter(r=>r.id!==b.dataset.delRetur); await save('retur', retur); renderAll(); };
+  });
+
+  const fj = document.getElementById('form-jual');
+  if(fj){
+    fj.onsubmit = async (e)=>{
+      e.preventDefault();
+      const fd = new FormData(fj);
+      penjualan.push({id:uid(), tanggal: fd.get('tanggal'), omzet: parseFloat(fd.get('omzet'))||0, ket: fd.get('ket')||''});
+      await save('penjualan', penjualan);
+      renderAll();
+    };
+  }
+  document.querySelectorAll('[data-del-jual]').forEach(b=>{
+    b.onclick = async ()=>{ penjualan = penjualan.filter(p=>p.id!==b.dataset.delJual); await save('penjualan', penjualan); renderAll(); };
+  });
+
+  const fl = document.getElementById('form-laporan');
+  if(fl){
+    fl.onsubmit = (e)=>{ e.preventDefault(); hitungLaporan(document.getElementById('lap-dari').value, document.getElementById('lap-sampai').value); };
+    const now = new Date();
+    const first = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().slice(0,10);
+    const last = today();
+    document.getElementById('lap-dari').value = first;
+    document.getElementById('lap-sampai').value = last;
+    hitungLaporan(first, last);
+  }
+
+  const btnCopySore = document.getElementById('btn-copy-laporan-sore');
+  if(btnCopySore){
+    btnCopySore.onclick = async ()=>{
+      const status = document.getElementById('copy-status');
+      try{
+        await navigator.clipboard.writeText(teksLaporanSore());
+        if(status) status.textContent = 'Tersalin! Tempel (paste) ke chat WhatsApp.';
+      }catch(e){
+        if(status) status.textContent = 'Gagal menyalin otomatis — salin manual dari tabel di bawah.';
+      }
+    };
+  }
+}
+
+(function initDataTools(){
+  const btnExport = document.getElementById('btn-export-excel');
+  const btnImport = document.getElementById('btn-import-excel');
+  const inputImport = document.getElementById('input-import-excel');
+  const btnRefresh = document.getElementById('btn-refresh-db');
+  if(btnExport) btnExport.onclick = exportExcel;
+  if(btnImport) btnImport.onclick = ()=> inputImport.click();
+  if(inputImport) inputImport.onchange = (e)=>{
+    const file = e.target.files[0];
+    if(file) importExcel(file);
+    inputImport.value = '';
+  };
+  if(btnRefresh) btnRefresh.onclick = async ()=>{
+    btnRefresh.disabled = true;
+    await loadAll();
+    updateDbStatusBadge();
+    renderAll();
+    btnRefresh.disabled = false;
+  };
+})();
+
+(async function init(){
+  await loadAll();
+  updateDbStatusBadge();
+  renderAll();
+  subscribeRealtime();
+})();
+
+</script>
+
+</body></html>
